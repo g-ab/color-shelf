@@ -144,7 +144,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const hexOk=h=>/^#[0-9a-fA-F]{6}$/.test(h)?h:'#888888';
 let items=[];           // {id, series, name, hex, full, count}
 // ===== SETUP: paste your Google Apps Script web app URL between the quotes =====
-const API = 'PASTE_YOUR_SCRIPT_URL_HERE';
+const API = 'https://script.google.com/macros/s/AKfycbw38DemKumi_KuxkreMWBLevNU09_qiXYYzdEAk5x3BN-_EtpsdqgLNRB_Q3Ee--THTdg/exec';
 // ================================================================================
 const live=/^https:\/\/script\.google(usercontent)?\.com\//.test(API);
 let editing=null, filter='', loaded=false;
