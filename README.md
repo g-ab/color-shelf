@@ -1,0 +1,69 @@
+# Color Shelf
+
+A small phone app for checking the color bottle shelf and building the order list.
+
+- **The app** is `index.html`, hosted for free on GitHub Pages.
+- **The data** (references, names, swatches, order quantities) lives in a Google Sheet that stays private to you.
+- **The bridge** between them is a short Google Apps Script (`apps-script/Code.gs`) attached to that Sheet.
+
+Nobody needs an account to use the app: anyone with the link can open it, count and copy the order.
+Only share the link with people you trust, since anyone who has it can change the order.
+
+---
+
+## One-time setup (about 15 minutes)
+
+### 1. Create the Sheet and add the script
+
+1. Go to [sheets.new](https://sheets.new) to create an empty Google Sheet. Name it, for example, **Color Shelf data**.
+2. In the Sheet's menu, choose **Extensions → Apps Script**.
+3. Delete everything in the editor, paste the whole content of `apps-script/Code.gs`, and click **Save** (the disk icon).
+4. In the toolbar, pick **setup** in the function dropdown, then click **Run**.
+   - Google asks you to authorize: choose your account. If you see "Google hasn't verified this app", click **Advanced → Go to … (unsafe)**. It's your own script, so this is expected.
+   - When it finishes, go back to the Sheet: a **Colors** tab now holds your 42 references and the current order.
+
+### 2. Publish the script as a web app
+
+1. In the Apps Script editor, click **Deploy → New deployment**.
+2. Click the gear next to "Select type" and choose **Web app**.
+3. Set:
+   - **Execute as:** Me
+   - **Who has access:** Anyone
+4. Click **Deploy** and copy the **Web app URL** (it ends in `/exec`).
+
+### 3. Connect the app to it
+
+1. In this GitHub repo, open `index.html` and click the pencil icon to edit it.
+2. Find this line near the top of the script:
+   ```js
+   const API = 'PASTE_YOUR_SCRIPT_URL_HERE';
+   ```
+   Replace `PASTE_YOUR_SCRIPT_URL_HERE` with the URL you copied (keep the quotes).
+3. Click **Commit changes**.
+
+### 4. Turn on GitHub Pages
+
+1. In the repo, go to **Settings → Pages**.
+2. Under "Build and deployment", set **Source: Deploy from a branch**, **Branch: main**, folder **/ (root)**, and **Save**.
+3. After a minute, the page shows your app's address, like `https://YOUR-NAME.github.io/color-shelf/`.
+
+**On your phone:** open that address and use **Share → Add to Home Screen** (iPhone) or **⋮ → Add to Home screen** (Android) so it opens like an app.
+
+---
+
+## Day to day
+
+- **Use the app** to tap + / − on what needs ordering, then open **Order list → Copy list** and paste it into your message.
+- **Clear order** resets every quantity to 0 for the next round.
+- **Open the Sheet** whenever you want to fix names or add many references at once. Just keep the header row (`id, series, name, hex, order, pos, updated`) as it is. For new rows, fill `id` with the reference in lowercase without spaces (e.g. `sc120`).
+- **Undo a mistake:** in the Sheet, **File → Version history** shows every earlier state.
+
+## If something goes wrong
+
+- **"Can't reach the list right now"** usually means no signal. Your taps are kept and sent when the connection comes back.
+- **"Not saved: Missing column …"** means a header in the Sheet was renamed or deleted. Put it back.
+- **Changed `Code.gs` later?** Use **Deploy → Manage deployments → ✏️ → Version: New version → Deploy**. This keeps the same URL, so the app needs no change. (Creating a *new* deployment gives a new URL that you'd have to paste into `index.html` again.)
+
+## Cost and maintenance
+
+Free. Google runs the script and stores the Sheet; GitHub hosts the page. There's no server to keep alive, and nothing goes to sleep when unused. The only dependency is the Google account that deployed the script: use an account that will stay around (e.g. a shared work account).

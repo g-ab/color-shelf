@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Color Shelf</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: practical, quick, a tool used standing at a shelf with one thumb.
+   IDEA: a paint shelf — each color is a bottle label with its swatch and series number.
+   PICTURE: the list of bottle cards itself, swatch-first, with big count steppers.
+   COLOUR and TYPE: white/charcoal ground, the paints themselves carry colour; ink-blue accent. Barlow Condensed numbers, Barlow text.
+   LAYOUT: one column, sticky tab bar (Count / Order), cards full width, order list with Copy. */
+:root{color-scheme:light dark;--bg:light-dark(#f4f3ef,#121314);--card:light-dark(#ffffff,#1d1f21);--ink:light-dark(#16181b,#eceae4);--mute:light-dark(#6b6d70,#9a9c9f);--line:light-dark(#e2e0da,#2c2f32);--acc:light-dark(#1f4fd1,#7ea2ff);--accInk:light-dark(#ffffff,#0d1430);--warn:light-dark(#c2361b,#ff8a6e);--warnBg:light-dark(#fde9e3,#3a1c15)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
+.wrap{max-width:640px;margin:0 auto;padding:0 max(12px,env(safe-area-inset-left)) 40px}
+header{padding:18px 0 6px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+h1{font:700 32px/1.05 'Barlow Condensed',sans-serif;margin:0}
+.sub{color:var(--mute);font-size:14px;margin:2px 0 0}
+.tabs{position:sticky;top:0;z-index:5;background:var(--bg);display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:10px 0}
+.tab{height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 16px Barlow,sans-serif;cursor:pointer}
+.tab[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tab .pill{display:inline-block;min-width:22px;padding:0 6px;margin-left:6px;border-radius:11px;background:var(--warn);color:#fff;font-size:13px;line-height:22px}
+.tools{display:flex;gap:8px;margin:4px 0 12px}
+input,button{font:inherit;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.search{flex:1;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px;font-size:16px}
+.btn{height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;cursor:pointer;white-space:nowrap}
+.btn.pri{background:var(--acc);color:var(--accInk);border-color:var(--acc)}
+.btn.danger{color:var(--warn)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.list{display:grid;gap:12px;padding-top:6px!important;margin:0;padding:0;list-style:none}
+.card{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:0 10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 10px 10px 0;position:relative}
+.sw{align-self:stretch;margin:-10px 0;border-radius:13px 0 0 13px;border-right:1px solid var(--line)}
+.who{cursor:pointer}
+.ser{font:700 22px/1 'Barlow Condensed',sans-serif;letter-spacing:.01em}
+.nm{font-weight:500;color:var(--ink);line-height:1.25;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.meta{font-size:13px;color:var(--mute)}
+.meta b{color:var(--warn);font-weight:600}
+.step{display:flex;align-items:center;gap:4px}
+.step button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:22px;line-height:1;cursor:pointer}
+.step input{width:52px;height:44px;text-align:center;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:700 22px 'Barlow Condensed',sans-serif}
+.step input::placeholder{color:var(--mute);font-weight:600}
+.card.need{border-color:var(--warn);box-shadow:inset 0 0 0 1px var(--warn)}
+.empty{text-align:center;color:var(--mute);padding:40px 10px}
+.order{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.ohead{display:flex;justify-content:space-between;align-items:baseline;padding:16px;border-bottom:1px solid var(--line)}
+.big{font:700 44px/1 'Barlow Condensed',sans-serif}
+.orow{display:grid;grid-template-columns:10px auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
+.orow:last-child{border-bottom:0}
+.dot{width:10px;height:28px;border-radius:3px;border:1px solid var(--line)}
+.oq{font:700 24px 'Barlow Condensed',sans-serif;white-space:nowrap}
+.note{font-size:13px;color:var(--mute);margin:10px 2px}
+.banner{background:var(--warnBg);color:var(--warn);border-radius:12px;padding:10px 14px;font-size:14px;margin:6px 0}
+dialog{border:0;border-radius:18px;padding:0;width:min(440px,calc(100vw - 24px));background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgb(0 0 0/.45)}
+form.dlg{padding:20px;display:grid;gap:12px}
+form.dlg h2{margin:0;font:700 26px 'Barlow Condensed',sans-serif}
+label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+label input{height:46px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;font-size:16px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+input[type=color]{padding:4px;height:46px;cursor:pointer}
+.row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.row .grow{margin-right:auto}
+.addrow{width:100%;height:52px;margin-top:10px;border-radius:14px;border:2px dashed var(--line);background:transparent;color:var(--acc);font-weight:600;font-size:16px;cursor:pointer}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+@media(max-width:380px){.step button{width:40px}.step input{width:44px}.ser{font-size:20px}h1{font-size:28px}}
+.serrow{display:flex;align-items:center;gap:6px}
+.clr{position:absolute;top:-10px;left:-10px;z-index:1;width:26px;height:26px;padding:0;border-radius:50%;border:2px solid var(--bg);background:var(--warn);color:#fff;font-size:13px;font-weight:700;line-height:1;display:grid;place-items:center;cursor:pointer;box-shadow:0 1px 3px rgb(0 0 0/.25)}
+.clr::after{content:'';position:absolute;inset:-8px;border-radius:50%}
+.toast button{margin-left:12px;border:0;background:none;color:var(--acc);font-weight:700;font-size:14px;padding:6px 4px;cursor:pointer}
+.toast.on{pointer-events:auto}
+.toast{display:flex;align-items:center;white-space:nowrap}
+.sbox{position:relative;flex:1;display:flex}.sbox .search{width:100%;padding-right:44px}
+.search::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
+.qx{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:36px;height:36px;border-radius:50%;border:0;background:var(--line);color:var(--ink);font-size:14px;font-weight:700;cursor:pointer;display:grid;place-items:center}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><h1>Color shelf</h1><p class="sub" id="sub">Loading…</p></div>
+  </header>
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="tCount" aria-selected="true">Shelf</button>
+    <button class="tab" role="tab" id="tOrder" aria-selected="false">Order list<span class="pill" id="pill" hidden></span></button>
+  </div>
+  <div id="banner" class="banner" hidden></div>
+
+  <section id="vCount">
+    <div class="tools">
+      <div class="sbox"><input class="search" id="q" type="search" placeholder="Search SC or name" autocomplete="off"><button type="button" class="qx" id="qx" aria-label="Clear search" hidden>✕</button></div>
+      <button class="btn danger" id="reset">Clear order</button>
+    </div>
+    <ul class="list" id="list"></ul>
+    <button class="addrow" id="add">+ Add color</button>
+    <p class="note">Use + and − to set how many bottles to order. Tap a color's number or name to add its name and swatch.</p>
+  </section>
+
+  <section id="vOrder" hidden>
+    <div class="order">
+      <div class="ohead"><div><div class="meta">Bottles to order</div><div class="big" id="tot">0</div></div><button class="btn pri" id="copy">Copy list</button></div>
+      <div id="olist"></div>
+    </div>
+    <p class="note" id="onote"></p>
+  </section>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<dialog id="dlg">
+  <form class="dlg" id="form">
+    <h2 id="dTitle">Add color</h2>
+    <div class="two">
+      <label>Series number<input id="fSer" required autocomplete="off"></label>
+      <label>Swatch<input id="fHex" type="color" value="#888888"></label>
+    </div>
+    <label>Color name<input id="fName" autocomplete="off" placeholder="e.g. Cobalt blue"></label>
+    <div class="row">
+      <button type="button" class="btn danger grow" id="fDel" hidden>Delete</button>
+      <button type="button" class="btn" id="fCancel">Cancel</button>
+      <button type="submit" class="btn pri">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="cdlg">
+  <form class="dlg" id="cform">
+    <h2>Clear the order?</h2>
+    <p style="margin:0">This puts every order quantity back to 0 so you can start a new round. Your colors and names stay.</p>
+    <div class="row"><button type="button" class="btn" id="cNo">Cancel</button><button type="submit" class="btn pri">Clear order</button></div>
+  </form>
+</dialog>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const hexOk=h=>/^#[0-9a-fA-F]{6}$/.test(h)?h:'#888888';
+let items=[];           // {id, series, name, hex, full, count}
+// ===== SETUP: paste your Google Apps Script web app URL between the quotes =====
+const API = 'PASTE_YOUR_SCRIPT_URL_HERE';
+// ================================================================================
+const live=/^https:\/\/script\.google(usercontent)?\.com\//.test(API);
+let editing=null, filter='', loaded=false;
+const queue=[]; let running=false;
+const pending=new Map(); // id -> {timer, count}
+
+const need=c=>(typeof c.count==='number'&&c.count>0)?c.count:0;
+// search ignores caps, spaces, dashes, accents and leading zeros: "sc 46", "SC046", "sc-046" all find SC046
+const norm=t=>String(t??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+const noZ=t=>t.replace(/(^|[^0-9])0+(?=[0-9])/g,'$1');
+const bySer=(a,b)=>String(a.series).localeCompare(String(b.series),undefined,{numeric:true});
+const sorted=()=>[...items].sort((a,b)=>((a.pos??1e9)-(b.pos??1e9))||bySer(a,b));
+const byNum=()=>[...items].sort(bySer);
+
+function toast(t,act,fn,ms){const e=$('toast');e.textContent=t;if(act){const b=document.createElement('button');b.type='button';b.textContent=act;b.onclick=()=>{fn();e.classList.remove('on')};e.append(b)}e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),ms||1800)}
+
+function render(){
+  const all=sorted();
+  const f=norm(filter);
+  const shown=f?all.filter(c=>{const h=norm(c.series)+'|'+norm(c.name);return h.includes(f)||noZ(h).includes(noZ(f))}):all;
+  const nOrd=all.filter(c=>need(c)>0).length;
+  $('sub').textContent=all.length?`${all.length} colors · ${nOrd} to order`:(loaded||!live?'No colors yet':'Loading\u2026');
+  $('list').innerHTML=shown.length?shown.map(c=>{
+    const n=need(c);
+    return `<li class="card${n?' need':''}" data-id="${esc(c.id)}">
+      ${n?`<button type="button" class="clr" data-clear aria-label="Clear order for ${esc(c.series)}">✕</button>`:''}
+      <div class="sw" style="background:${hexOk(c.hex)}"></div>
+      <div class="who" data-edit>
+        <div class="ser">${esc(c.series)}</div>
+        <div class="nm">${c.name?esc(c.name):'<span class="meta">Tap to add name</span>'}</div>
+      </div>
+      <div><div class="meta" style="text-align:center;margin-bottom:2px">Order</div><div class="step">
+        <button type="button" data-d="-1" aria-label="One less ${esc(c.series)}">−</button>
+        <input type="number" inputmode="numeric" min="0" value="${n||''}" placeholder="0" aria-label="To order, ${esc(c.series)}">
+        <button type="button" data-d="1" aria-label="One more ${esc(c.series)}">+</button>
+      </div></div></li>`}).join(''):`<li class="empty">${all.length?'No color matches your search.':(loaded||!live?'Add your first color with the button below.':'Loading your colors\u2026')}</li>`;
+  const ord=byNum().filter(c=>need(c)>0);
+  const tot=ord.reduce((s,c)=>s+need(c),0);
+  $('tot').textContent=tot;
+  $('pill').hidden=!ord.length;$('pill').textContent=ord.length;
+  $('olist').innerHTML=ord.length?ord.map(c=>`<div class="orow"><div class="dot" style="background:${hexOk(c.hex)}"></div><div class="ser">${esc(c.series)}</div><div class="nm">${esc(c.name)}</div><div class="oq">× ${need(c)}</div></div>`).join(''):'<div class="empty">Nothing to order yet. Use + on the Shelf tab.</div>';
+}
+
+function setCount(id,val){
+  const c=items.find(x=>x.id===id);if(!c)return;
+  c.count=(val===''||val==null||isNaN(val))?0:Math.max(0,Math.round(+val));
+  render();
+  if(!live)return;
+  const p=pending.get(id)||{};clearTimeout(p.timer);
+  p.timer=setTimeout(()=>{
+    pending.delete(id);
+    send({action:'update',id,fields:{order:c.count}});
+  },600);
+  pending.set(id,p);
+}
+
+function fail(){const b=$('banner');b.hidden=false;b.textContent='Can\u2019t reach the list right now. Check your connection — changes will be sent again when it\u2019s back.'}
+function ok(){$('banner').hidden=true}
+
+// ---- talking to the Google Sheet ----
+function send(body){queue.push(body);run()}
+async function run(){
+  if(running||!live)return;running=true;
+  while(queue.length){
+    const b=queue[0];
+    try{
+      const r=await fetch(API,{method:'POST',body:JSON.stringify(b)});
+      const j=await r.json();
+      queue.shift();
+      if(!j.ok){$('banner').hidden=false;$('banner').textContent='Not saved: '+(j.error||'unknown error');continue}
+      ok();if(!queue.length&&!pending.size)apply(j.items);
+    }catch(e){fail();running=false;setTimeout(run,8000);return} // offline: keep the change and retry
+  }
+  running=false;
+}
+async function load(){
+  if(!live||running||queue.length||pending.size)return;
+  try{const r=await fetch(API,{cache:'no-store'});const j=await r.json();if(j.ok){ok();apply(j.items)}}
+  catch(e){fail()}
+}
+function apply(list,server=true){
+  if(server)loaded=true;
+  const next=(list||[]).map(x=>({id:String(x.id),series:String(x.series??''),name:String(x.name??''),hex:x.hex,pos:typeof x.pos==='number'?x.pos:null,count:typeof x.order==='number'?x.order:0}));
+  for(const n of next){if(pending.has(n.id)){const o=items.find(i=>i.id===n.id);if(o)n.count=o.count}}
+  items=next;
+  try{localStorage.setItem('colorShelf',JSON.stringify(list))}catch(e){}
+  const a=document.activeElement;
+  if(a&&a.matches&&a.matches('.step input'))return; // don't redraw under the person's thumb while typing
+  if($('dlg').open)return;
+  render();
+}
+
+$('list').addEventListener('click',e=>{
+  const li=e.target.closest('.card');if(!li)return;const id=li.dataset.id;
+  const b=e.target.closest('button[data-d]');
+  if(e.target.closest('[data-clear]')){const c=items.find(x=>x.id===id);const was=c.count;setCount(id,0);toast(`${c.series} cleared`,'Undo',()=>setCount(id,was),5000);return}
+  if(b){const c=items.find(x=>x.id===id);const cur=typeof c.count==='number'?c.count:0;setCount(id,Math.max(0,cur+(+b.dataset.d)));return}
+  if(e.target.closest('[data-edit]'))openEdit(id);
+});
+$('list').addEventListener('change',e=>{if(e.target.matches('.step input')){const id=e.target.closest('.card').dataset.id;setCount(id,e.target.value===''?0:+e.target.value)}});
+$('list').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('.step input')){e.target.blur()}});
+$('q').addEventListener('input',e=>{filter=e.target.value;$('qx').hidden=!filter;render()});
+$('qx').onclick=()=>{$('q').value='';filter='';$('qx').hidden=true;render();$('q').focus()};
+
+function tab(o){$('tCount').setAttribute('aria-selected',!o);$('tOrder').setAttribute('aria-selected',o);$('vCount').hidden=o;$('vOrder').hidden=!o;scrollTo(0,0)}
+$('tCount').onclick=()=>tab(false);$('tOrder').onclick=()=>tab(true);
+
+function openEdit(id){
+  editing=id?items.find(x=>x.id===id):null;
+  $('dTitle').textContent=editing?'Edit color':'Add color';
+  $('fSer').value=editing?editing.series:'';$('fName').value=editing?editing.name:'';
+  $('fHex').value=hexOk(editing?editing.hex:'#888888');
+  $('fDel').hidden=!editing;$('dlg').showModal();$('fSer').focus();
+}
+$('add').onclick=()=>openEdit(null);
+$('fCancel').onclick=()=>$('dlg').close();
+$('form').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const body={series:$('fSer').value.trim(),name:$('fName').value.trim(),hex:hexOk($('fHex').value)};
+  if(!body.series)return;
+  $('dlg').close();
+  if(editing){Object.assign(editing,body);render();send({action:'update',id:editing.id,fields:body})}
+  else{const n={...body,count:0,id:'new'+Date.now(),pos:Math.max(0,...items.map(i=>i.pos??0))+1};
+    items.push(n);render();send({action:'add',fields:body});
+    toast('Color added')}
+});
+$('fDel').onclick=async()=>{if(!editing)return;const id=editing.id;items=items.filter(x=>x.id!==id);$('dlg').close();render();toast('Color deleted');send({action:'delete',id})};
+
+$('reset').onclick=()=>$('cdlg').showModal();
+$('cNo').onclick=()=>$('cdlg').close();
+$('cform').addEventListener('submit',async e=>{
+  e.preventDefault();$('cdlg').close();
+  const ids=items.filter(c=>need(c)>0).map(c=>c.id);
+  items.forEach(c=>c.count=0);render();toast('Order cleared');
+  if(ids.length)send({action:'clearAll'});
+});
+
+$('copy').onclick=async()=>{
+  const ord=byNum().filter(c=>need(c)>0);
+  if(!ord.length){toast('Nothing to order');return}
+  const d=new Date();const ds=`${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()}`;
+  const txt=`Order — ${ds}\n\n`+ord.map(c=>`${c.series}${c.name?'  '+c.name:''}  x ${need(c)}`).join('\n')+`\n\nTotal: ${ord.reduce((s,c)=>s+need(c),0)} bottles`;
+  try{await navigator.clipboard.writeText(txt);toast('Order copied — paste it in your message')}catch(er){toast('Copy not allowed here')}
+};
+
+try{const c=JSON.parse(localStorage.getItem('colorShelf')||'null');if(Array.isArray(c))apply(c,false)}catch(e){}
+render();
+if(!live){
+  $('sub').textContent='Not connected yet';
+  const b=$('banner');b.hidden=false;
+  b.textContent='Setup needed: paste your Google Apps Script URL into index.html (the API line near the top of the script). See README.';
+}else{
+  if(!items.length)$('sub').textContent='Loading\u2026';
+  load();
+  setInterval(()=>{if(document.visibilityState==='visible')load()},15000);
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')load()});
+  window.addEventListener('online',()=>{run();load()});
+}
+}
+</script>
+</body>
+</html>
