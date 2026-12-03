@@ -9,6 +9,8 @@ A small phone app for checking the color bottle shelf and building the order lis
 Nobody needs an account to use the app: anyone with the link can open it, count and copy the order.
 Only share the link with people you trust, since anyone who has it can change the order.
 
+**Privacy:** nothing in this repo contains your Google account details. The script's web address (pasted into `index.html`) is a random ID, not your email, and it can only do what `Code.gs` does with the color list. The script is limited to the one Sheet it's attached to (`@OnlyCurrentDoc`), so it can't read your other files.
+
 ---
 
 ## One-time setup (about 15 minutes)

@@ -1,4 +1,9 @@
 /**
+ * @OnlyCurrentDoc
+ * (Tells Google this script may only access the one Sheet it is attached to.)
+ */
+
+/**
  * Color Shelf — Google Sheet backend.
  *
  * The Sheet is the database: one row per color.
