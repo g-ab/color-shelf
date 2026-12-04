@@ -13,6 +13,8 @@
 
 const TAB = 'Colors';
 const HEAD = ['id', 'series', 'name', 'hex', 'order', 'pos', 'updated'];
+const CACHE_KEY = 'items-v1';
+const CACHE_SECONDS = 120; // safety net: the copy also expires on its own after 2 minutes
 
 // Your 42 references and the order quantities from the Claude version (used once by setup()).
 const SEED = [
@@ -76,12 +78,24 @@ function setup() {
   sh.getRange('A:D').setNumberFormat('@'); // keep ids, numbers like SC046 and colors as text
   sh.setFrozenRows(1);
   sh.autoResizeColumns(1, HEAD.length);
+  onEdit();
 }
 
 // ---------- web app ----------
 
 function doGet() {
-  return json({ ok: true, items: readAll() });
+  // Answer from the short-lived copy when there is one; read the Sheet only when needed.
+  const cache = CacheService.getScriptCache();
+  const hit = cache.get(CACHE_KEY);
+  if (hit) return ContentService.createTextOutput(hit).setMimeType(ContentService.MimeType.JSON);
+  const body = JSON.stringify({ ok: true, items: readAll() });
+  remember(body);
+  return ContentService.createTextOutput(body).setMimeType(ContentService.MimeType.JSON);
+}
+
+/** Runs by itself whenever someone edits the Sheet by hand: drops the copy so the app sees the change. */
+function onEdit() {
+  try { CacheService.getScriptCache().remove(CACHE_KEY); } catch (e) {}
 }
 
 function doPost(e) {
@@ -94,7 +108,9 @@ function doPost(e) {
     else if (b.action === 'delete') deleteOne(b.id);
     else if (b.action === 'clearAll') clearAll();
     else throw new Error('Unknown action');
-    return json({ ok: true, items: readAll() });
+    const body = JSON.stringify({ ok: true, items: readAll() });
+    remember(body); // the copy is replaced on every change, so it is never older than the Sheet
+    return ContentService.createTextOutput(body).setMimeType(ContentService.MimeType.JSON);
   } catch (err) {
     return json({ ok: false, error: String(err && err.message || err) });
   } finally {
@@ -191,6 +207,10 @@ function clearAll() {
   const sh = sheet(), c = cols(sh), n = sh.getLastRow() - 1;
   if (n < 1) return;
   sh.getRange(2, c.order, n, 1).setValues(Array.from({ length: n }, () => [0]));
+}
+
+function remember(body) {
+  try { if (body.length < 90000) CacheService.getScriptCache().put(CACHE_KEY, body, CACHE_SECONDS); } catch (e) {}
 }
 
 function json(o) {

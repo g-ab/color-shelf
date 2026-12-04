@@ -60,11 +60,26 @@ Only share the link with people you trust, since anyone who has it can change th
 - **Open the Sheet** whenever you want to fix names or add many references at once. Just keep the header row (`id, series, name, hex, order, pos, updated`) as it is. For new rows, fill `id` with the reference in lowercase without spaces (e.g. `sc120`).
 - **Undo a mistake:** in the Sheet, **File → Version history** shows every earlier state.
 
+## What the status line means
+
+The line under the title tells you what the app is doing:
+
+- **⟳ Loading**: the app is fetching the latest list. Placeholder cards show and nothing can be changed until fresh numbers arrive, so you never edit an out-of-date count. This also happens when you come back to the app after more than a minute away.
+- **⚠ Still connecting…**: the Sheet hasn't answered after 10 seconds (or there's no signal). Tap **Try again**.
+- **⟳ Saving…** → **✓ Saved**: your change is on its way, then stored in the Sheet.
+- **⚠ Offline · 2 changes waiting**: no signal. Keep going; cards with an amber dot haven't been sent yet and go out by themselves when the signal is back.
+
 ## If something goes wrong
 
 - **"Can't reach the list right now"** usually means no signal. Your taps are kept and sent when the connection comes back.
 - **"Not saved: Missing column …"** means a header in the Sheet was renamed or deleted. Put it back.
 - **Changed `Code.gs` later?** Use **Deploy → Manage deployments → ✏️ → Version: New version → Deploy**. This keeps the same URL, so the app needs no change. (Creating a *new* deployment gives a new URL that you'd have to paste into `index.html` again.)
+
+## Speed
+
+The script keeps a short-lived copy of the list (up to 2 minutes) so most loads don't need to read the Sheet. The copy is replaced on every change made in the app, and dropped automatically when someone edits the Sheet by hand, so the app never shows older data than the Sheet. (Deleting or inserting whole rows by hand can take up to 2 minutes to show.)
+
+The first load after the script has been idle for a while is slower (Google has to start it up); that's what the Loading screen covers.
 
 ## Cost and maintenance
 

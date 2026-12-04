@@ -4,24 +4,27 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Color Shelf</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <style>
 /* VOICE: practical, quick, a tool used standing at a shelf with one thumb.
    IDEA: a paint shelf — each color is a bottle label with its swatch and series number.
    PICTURE: the list of bottle cards itself, swatch-first, with big count steppers.
-   COLOUR and TYPE: white/charcoal ground, the paints themselves carry colour; ink-blue accent. Barlow Condensed numbers, Barlow text.
+   COLOUR and TYPE: white/charcoal ground, the paints themselves carry colour; ink-blue accent. San Francisco (iPhone system font), tabular numbers.
    LAYOUT: one column, sticky tab bar (Count / Order), cards full width, order list with Copy. */
-:root{color-scheme:light dark;--bg:light-dark(#f4f3ef,#121314);--card:light-dark(#ffffff,#1d1f21);--ink:light-dark(#16181b,#eceae4);--mute:light-dark(#6b6d70,#9a9c9f);--line:light-dark(#e2e0da,#2c2f32);--acc:light-dark(#1f4fd1,#7ea2ff);--accInk:light-dark(#ffffff,#0d1430);--warn:light-dark(#c2361b,#ff8a6e);--warnBg:light-dark(#fde9e3,#3a1c15)}
+:root{--sf:-apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',system-ui,sans-serif;--sfd:-apple-system,BlinkMacSystemFont,'SF Pro Display','Helvetica Neue',system-ui,sans-serif;--ok:light-dark(#1a7f43,#5fd08e);--amber:light-dark(#a14a07,#f0a35c);color-scheme:light dark;--bg:light-dark(#f4f3ef,#121314);--card:light-dark(#ffffff,#1d1f21);--ink:light-dark(#16181b,#eceae4);--mute:light-dark(#6b6d70,#9a9c9f);--line:light-dark(#e2e0da,#2c2f32);--acc:light-dark(#1f4fd1,#7ea2ff);--accInk:light-dark(#ffffff,#0d1430);--warn:light-dark(#c2361b,#ff8a6e);--warnBg:light-dark(#fde9e3,#3a1c15)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 var(--sf);-webkit-font-smoothing:antialiased;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
 .wrap{max-width:640px;margin:0 auto;padding:0 max(12px,env(safe-area-inset-left)) 40px}
 header{padding:18px 0 6px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
-h1{font:700 32px/1.05 'Barlow Condensed',sans-serif;margin:0}
-.sub{color:var(--mute);font-size:14px;margin:2px 0 0}
+h1{font:700 34px/1.05 var(--sfd);letter-spacing:-.02em;margin:0}
+.sub{display:flex;align-items:center;gap:6px;min-height:22px;color:var(--mute);font-size:15px;font-weight:500;margin:4px 0 0}
+.sub.busy{color:var(--acc)}.sub.good{color:var(--ok)}.sub.warn{color:var(--amber)}
+.sub svg{flex:none}
+.spin{animation:spin .9s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 .tabs{position:sticky;top:0;z-index:5;background:var(--bg);display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:10px 0}
-.tab{height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 16px Barlow,sans-serif;cursor:pointer}
+.tab{height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 16px var(--sf);cursor:pointer}
 .tab[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .tab .pill{display:inline-block;min-width:22px;padding:0 6px;margin-left:6px;border-radius:11px;background:var(--warn);color:#fff;font-size:13px;line-height:22px}
 .tools{display:flex;gap:8px;margin:4px 0 12px}
@@ -35,29 +38,29 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 .card{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:0 10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 10px 10px 0;position:relative}
 .sw{align-self:stretch;margin:-10px 0;border-radius:13px 0 0 13px;border-right:1px solid var(--line)}
 .who{cursor:pointer}
-.ser{font:700 22px/1 'Barlow Condensed',sans-serif;letter-spacing:.01em}
+.ser{font:700 20px/1.1 var(--sfd);letter-spacing:-.01em}
 .nm{font-weight:500;color:var(--ink);line-height:1.25;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .meta{font-size:13px;color:var(--mute)}
 .meta b{color:var(--warn);font-weight:600}
 .step{display:flex;align-items:center;gap:4px}
 .step button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:22px;line-height:1;cursor:pointer}
-.step input{width:52px;height:44px;text-align:center;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:700 22px 'Barlow Condensed',sans-serif}
+.step input{width:52px;height:44px;text-align:center;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:700 20px var(--sf);font-variant-numeric:tabular-nums}
 .step input::placeholder{color:var(--mute);font-weight:600}
 .card.need{border-color:var(--warn);box-shadow:inset 0 0 0 1px var(--warn)}
 .empty{text-align:center;color:var(--mute);padding:40px 10px}
 .order{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .ohead{display:flex;justify-content:space-between;align-items:baseline;padding:16px;border-bottom:1px solid var(--line)}
-.big{font:700 44px/1 'Barlow Condensed',sans-serif}
+.big{font:700 44px/1 var(--sfd);font-variant-numeric:tabular-nums}
 .orow{display:grid;grid-template-columns:10px auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
 .orow:last-child{border-bottom:0}
 .dot{width:10px;height:28px;border-radius:3px;border:1px solid var(--line)}
-.oq{font:700 24px 'Barlow Condensed',sans-serif;white-space:nowrap}
+.oq{font:700 20px var(--sf);font-variant-numeric:tabular-nums;white-space:nowrap}
 .note{font-size:13px;color:var(--mute);margin:10px 2px}
 .banner{background:var(--warnBg);color:var(--warn);border-radius:12px;padding:10px 14px;font-size:14px;margin:6px 0}
 dialog{border:0;border-radius:18px;padding:0;width:min(440px,calc(100vw - 24px));background:var(--card);color:var(--ink)}
 dialog::backdrop{background:rgb(0 0 0/.45)}
 form.dlg{padding:20px;display:grid;gap:12px}
-form.dlg h2{margin:0;font:700 26px 'Barlow Condensed',sans-serif}
+form.dlg h2{margin:0;font:700 24px var(--sfd);letter-spacing:-.01em}
 label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
 label input{height:46px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;font-size:16px}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
@@ -68,7 +71,7 @@ input[type=color]{padding:4px;height:46px;cursor:pointer}
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.on{opacity:1}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
-@media(max-width:380px){.step button{width:40px}.step input{width:44px}.ser{font-size:20px}h1{font-size:28px}}
+@media(max-width:380px){.step button{width:40px}.step input{width:44px}.ser{font-size:18px}h1{font-size:30px}}
 .serrow{display:flex;align-items:center;gap:6px}
 .clr{position:absolute;top:-10px;left:-10px;z-index:1;width:26px;height:26px;padding:0;border-radius:50%;border:2px solid var(--bg);background:var(--warn);color:#fff;font-size:13px;font-weight:700;line-height:1;display:grid;place-items:center;cursor:pointer;box-shadow:0 1px 3px rgb(0 0 0/.25)}
 .clr::after{content:'';position:absolute;inset:-8px;border-radius:50%}
@@ -78,13 +81,25 @@ input[type=color]{padding:4px;height:46px;cursor:pointer}
 .sbox{position:relative;flex:1;display:flex}.sbox .search{width:100%;padding-right:44px}
 .search::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .qx{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:36px;height:36px;border-radius:50%;border:0;background:var(--line);color:var(--ink);font-size:14px;font-weight:700;cursor:pointer;display:grid;place-items:center}
+.pend{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--amber);margin-left:4px;vertical-align:1px}
+/* loading: placeholder cards, nothing can be touched */
+.ghost{height:78px;border-radius:14px;background:var(--card);border:1px solid var(--line);display:flex;align-items:center;gap:12px;padding-right:12px;overflow:hidden;animation:pulse 1.4s ease-in-out infinite}
+.ghost i{display:block;border-radius:6px;background:var(--line)}
+@keyframes pulse{50%{opacity:.45}}
+.locked .tools,.locked .tabs .tab:not([aria-selected=true]),.locked #add{opacity:.5;pointer-events:none}
+.locked .note{visibility:hidden}
+.listwrap{position:relative}
+.slowp{position:absolute;left:0;right:0;top:110px;z-index:2;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px 20px;box-shadow:0 10px 30px rgb(0 0 0/.14);text-align:center;display:grid;gap:10px}
+.slowp b{font:700 20px var(--sfd)}.slowp p{margin:0;color:var(--mute);font-size:15px;line-height:1.4}
+.slowp .btn{height:48px;margin-top:6px;font-size:17px}
+@media(prefers-reduced-motion:reduce){.spin,.ghost{animation:none}}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <div><h1>Color shelf</h1><p class="sub" id="sub">Loading…</p></div>
+    <div><h1>Color shelf</h1><p class="sub" id="sub" role="status" aria-live="polite"></p></div>
   </header>
   <div class="tabs" role="tablist">
     <button class="tab" role="tab" id="tCount" aria-selected="true">Shelf</button>
@@ -97,7 +112,10 @@ input[type=color]{padding:4px;height:46px;cursor:pointer}
       <div class="sbox"><input class="search" id="q" type="search" placeholder="Search SC or name" autocomplete="off"><button type="button" class="qx" id="qx" aria-label="Clear search" hidden>✕</button></div>
       <button class="btn danger" id="reset">Clear order</button>
     </div>
-    <ul class="list" id="list"></ul>
+    <div class="listwrap">
+      <ul class="list" id="list"></ul>
+      <div class="slowp" id="slow" hidden><b>Still connecting…</b><p>The Sheet is taking longer than usual. Check your signal, or try again.</p><button type="button" class="btn pri" id="retry">Try again</button></div>
+    </div>
     <button class="addrow" id="add">+ Add color</button>
     <p class="note">Use + and − to set how many bottles to order. Tap a color's number or name to add its name and swatch.</p>
   </section>
@@ -147,7 +165,9 @@ let items=[];           // {id, series, name, hex, full, count}
 const API = 'https://script.google.com/macros/s/AKfycbw38DemKumi_KuxkreMWBLevNU09_qiXYYzdEAk5x3BN-_EtpsdqgLNRB_Q3Ee--THTdg/exec';
 // ================================================================================
 const live=/^https:\/\/script\.google(usercontent)?\.com\//.test(API);
-let editing=null, filter='', loaded=false;
+let editing=null, filter='';
+let phase='loading';   // 'loading' → 'slow' (over 10 s) → 'ready'. Nothing can be changed until 'ready'.
+let offline=false, savedUntil=0, slowTimer=null, hiddenAt=0;
 const queue=[]; let running=false;
 const pending=new Map(); // id -> {timer, count}
 
@@ -165,8 +185,12 @@ function render(){
   const all=sorted();
   const f=norm(filter);
   const shown=f?all.filter(c=>{const h=norm(c.series)+'|'+norm(c.name);return h.includes(f)||noZ(h).includes(noZ(f))}):all;
-  const nOrd=all.filter(c=>need(c)>0).length;
-  $('sub').textContent=all.length?`${all.length} colors · ${nOrd} to order`:(loaded||!live?'No colors yet':'Loading\u2026');
+  renderStatus();
+  if(phase!=='ready'){
+    $('list').innerHTML=[120,90,140,100,130,80].map(w=>`<li class="ghost" aria-hidden="true"><i style="width:12px;align-self:stretch;border-radius:0"></i><span style="flex:1;display:grid;gap:8px"><i style="width:74px;height:16px"></i><i style="width:${w}px;height:12px;opacity:.6"></i></span><i style="width:132px;height:44px;border-radius:12px;opacity:.6"></i></li>`).join('');
+    $('pill').hidden=true;return;
+  }
+  const waiting=unsentIds();
   $('list').innerHTML=shown.length?shown.map(c=>{
     const n=need(c);
     return `<li class="card${n?' need':''}" data-id="${esc(c.id)}">
@@ -176,11 +200,11 @@ function render(){
         <div class="ser">${esc(c.series)}</div>
         <div class="nm">${c.name?esc(c.name):'<span class="meta">Tap to add name</span>'}</div>
       </div>
-      <div><div class="meta" style="text-align:center;margin-bottom:2px">Order</div><div class="step">
+      <div><div class="meta" style="text-align:center;margin-bottom:2px">Order${offline&&waiting.has(c.id)?'<span class="pend" title="Not sent yet"></span>':''}</div><div class="step">
         <button type="button" data-d="-1" aria-label="One less ${esc(c.series)}">−</button>
         <input type="number" inputmode="numeric" min="0" value="${n||''}" placeholder="0" aria-label="To order, ${esc(c.series)}">
         <button type="button" data-d="1" aria-label="One more ${esc(c.series)}">+</button>
-      </div></div></li>`}).join(''):`<li class="empty">${all.length?'No color matches your search.':(loaded||!live?'Add your first color with the button below.':'Loading your colors\u2026')}</li>`;
+      </div></div></li>`}).join(''):`<li class="empty">${all.length?'No color matches your search.':'Add your first color with the button below.'}</li>`;
   const ord=byNum().filter(c=>need(c)>0);
   const tot=ord.reduce((s,c)=>s+need(c),0);
   $('tot').textContent=tot;
@@ -199,13 +223,37 @@ function setCount(id,val){
     send({action:'update',id,fields:{order:c.count}});
   },600);
   pending.set(id,p);
+  renderStatus();
 }
 
-function fail(){const b=$('banner');b.hidden=false;b.textContent='Can\u2019t reach the list right now. Check your connection — changes will be sent again when it\u2019s back.'}
-function ok(){$('banner').hidden=true}
+// ---- status line under the title ----
+const ICON={
+  spin:'<svg class="spin" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-opacity=".25" stroke-width="2"/><path d="M8 1.5a6.5 6.5 0 0 1 6.5 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  check:'<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="currentColor"/><path d="M4.8 8.2l2.1 2.1 4.3-4.6" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  warn:'<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.6l6.8 12H1.2z" fill="currentColor"/><path d="M8 6v3.4M8 11.4v.1" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>'};
+function unsentIds(){const s=new Set(pending.keys());for(const q of queue){if(q.id)s.add(q.id);if(q.action==='clearAll')s.add('*all')}return s}
+function renderStatus(){
+  let cls='',icon='',text;
+  const n=unsentIds().size;
+  if(!live){text='Not connected yet'}
+  else if(phase==='loading'){cls='busy';icon='spin';text='Loading'}
+  else if(phase==='slow'){cls='warn';icon='warn';text='Still connecting\u2026'}
+  else if(offline){cls='warn';icon='warn';text=n?`Offline \u00b7 ${n} change${n>1?'s':''} waiting`:'Offline'}
+  else if(n||running){cls='busy';icon='spin';text='Saving\u2026'}
+  else if(Date.now()<savedUntil){cls='good';icon='check';text='Saved'}
+  else{const all=items.length,o=items.filter(c=>need(c)>0).length;text=all?`${all} colors \u00b7 ${o} to order`:'No colors yet'}
+  const e=$('sub');e.className='sub '+cls;e.innerHTML=(icon?ICON[icon]:'')+'<span></span>';e.lastChild.textContent=text;
+  const locked=phase!=='ready';
+  document.body.classList.toggle('locked',locked);
+  for(const id of ['q','reset','tOrder','add'])$(id).disabled=locked;
+  $('slow').hidden=phase!=='slow';
+}
+// redraw the cards unless someone is typing a number or editing a color
+function redraw(){const a=document.activeElement;if((a&&a.matches&&a.matches('.step input'))||$('dlg').open)renderStatus();else render()}
+function serverError(msg){const b=$('banner');b.hidden=false;b.textContent='Not saved: '+(msg||'unknown error')}
 
 // ---- talking to the Google Sheet ----
-function send(body){queue.push(body);run()}
+function send(body){queue.push(body);renderStatus();run()}
 async function run(){
   if(running||!live)return;running=true;
   while(queue.length){
@@ -213,27 +261,38 @@ async function run(){
     try{
       const r=await fetch(API,{method:'POST',body:JSON.stringify(b)});
       const j=await r.json();
-      queue.shift();
-      if(!j.ok){$('banner').hidden=false;$('banner').textContent='Not saved: '+(j.error||'unknown error');continue}
-      ok();if(!queue.length&&!pending.size)apply(j.items);
-    }catch(e){fail();running=false;setTimeout(run,8000);return} // offline: keep the change and retry
+      queue.shift();offline=false;
+      if(!j.ok){serverError(j.error);continue}
+      $('banner').hidden=true;
+      if(!queue.length&&!pending.size){savedUntil=Date.now()+2000;setTimeout(renderStatus,2100);apply(j.items)}
+    }catch(e){offline=true;running=false;redraw();setTimeout(run,8000);return} // no signal: keep the change and retry
   }
-  running=false;
+  running=false;renderStatus();
 }
 async function load(){
-  if(!live||running||queue.length||pending.size)return;
-  try{const r=await fetch(API,{cache:'no-store'});const j=await r.json();if(j.ok){ok();apply(j.items)}}
-  catch(e){fail()}
+  if(!live||running||queue.length||pending.size)return false;
+  try{
+    const r=await fetch(API,{cache:'no-store'});const j=await r.json();
+    if(!j.ok)throw new Error(j.error);
+    offline=false;apply(j.items);return true;
+  }catch(e){offline=true;renderStatus();return false}
 }
-function apply(list,server=true){
-  if(server)loaded=true;
+// Opening (or coming back after a while): lock everything, show placeholders, wait for fresh data.
+async function start(){
+  phase='loading';clearTimeout(slowTimer);if($('vOrder').hidden===false)tab(false);render();
+  slowTimer=setTimeout(()=>{if(phase==='loading'){phase='slow';renderStatus()}},10000);
+  const okay=await load();
+  clearTimeout(slowTimer);
+  if(okay){phase='ready';render()}
+  else{phase='slow';render()} // no answer at all (e.g. no signal): offer Try again
+}
+function apply(list){
   const next=(list||[]).map(x=>({id:String(x.id),series:String(x.series??''),name:String(x.name??''),hex:x.hex,pos:typeof x.pos==='number'?x.pos:null,count:typeof x.order==='number'?x.order:0}));
   for(const n of next){if(pending.has(n.id)){const o=items.find(i=>i.id===n.id);if(o)n.count=o.count}}
   items=next;
-  try{localStorage.setItem('colorShelf',JSON.stringify(list))}catch(e){}
   const a=document.activeElement;
   if(a&&a.matches&&a.matches('.step input'))return; // don't redraw under the person's thumb while typing
-  if($('dlg').open)return;
+  if($('dlg').open||phase!=='ready'){renderStatus();return}
   render();
 }
 
@@ -290,18 +349,22 @@ $('copy').onclick=async()=>{
   try{await navigator.clipboard.writeText(txt);toast('Order copied — paste it in your message')}catch(er){toast('Copy not allowed here')}
 };
 
-try{const c=JSON.parse(localStorage.getItem('colorShelf')||'null');if(Array.isArray(c))apply(c,false)}catch(e){}
-render();
+try{localStorage.removeItem('colorShelf')}catch(e){} // old versions kept a copy; we never show old numbers now
+$('retry').onclick=()=>start();
 if(!live){
-  $('sub').textContent='Not connected yet';
+  phase='ready';render();
   const b=$('banner');b.hidden=false;
   b.textContent='Setup needed: paste your Google Apps Script URL into index.html (the API line near the top of the script). See README.';
 }else{
-  if(!items.length)$('sub').textContent='Loading\u2026';
-  load();
-  setInterval(()=>{if(document.visibilityState==='visible')load()},15000);
-  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')load()});
-  window.addEventListener('online',()=>{run();load()});
+  start();
+  setInterval(()=>{if(document.visibilityState==='visible'&&phase==='ready')load()},15000);
+  document.addEventListener('visibilitychange',()=>{
+    if(document.visibilityState==='hidden'){hiddenAt=Date.now();return}
+    // back after more than a minute away: numbers may be stale, so load fresh before allowing changes
+    if(phase==='ready'&&hiddenAt&&Date.now()-hiddenAt>60000&&!unsentIds().size)start();
+    else if(phase==='ready')load();
+  });
+  window.addEventListener('online',()=>{run();if(phase==='ready')load();else start()});
 }
 }
 </script>
