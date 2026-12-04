@@ -4,7 +4,9 @@ For whoever changes this app (people or AI assistants). Staff-facing docs are in
 
 ## How it fits together
 
-- **App:** `index.html`, one self-contained page (HTML, CSS, JS; no build step, no dependencies), served by GitHub Pages from `main` / root.
+- **App:** `index.html`, one self-contained page (HTML, CSS, JS; no build step, no dependencies), plus `fonts/`. Served by GitHub Pages.
+- **Publishing:** `.github/workflows/publish.yml` ("Publish app") publishes on every push to `main` (Settings → Pages → Source: **GitHub Actions**). It can also be run by hand from Actions → Publish app → Run workflow. The older "Deploy from a branch" publisher stopped picking up commits for a while, which is why this workflow exists. After a push, check that the run is green before telling anyone it's live.
+- Phones keep a copy of the page for a few minutes. To see a fresh copy, add `?v=<anything>` to the URL; a home-screen icon may need to be removed and added again.
 - **Data:** a private Google Sheet, tab **Colors**, one row per color.
 - **Bridge:** `apps-script/Code.gs`, a Google Apps Script bound to that Sheet and deployed as a web app (*Execute as: Me*, *Who has access: Anyone*). The app calls its `/exec` URL, set in the `const API = '…'` line in `index.html`.
 - Nobody needs an account to use the app. Anyone with the link can change the order, so the link is shared with staff only.
