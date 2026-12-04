@@ -2,13 +2,6 @@
 
 A small phone app for checking the color bottle shelf and building the order list.
 
-**Open it:** https://g-ab.github.io/color-shelf/
-
-## Put it on your phone
-
-- **iPhone (Safari):** open the link, then **Share → Add to Home Screen**.
-- **Android (Chrome):** open the link, then **⋮ → Add to Home screen**.
-
 ## How to use it
 
 1. On the **Shelf** tab, tap **+** / **−** on each color to set how many bottles to order. Use the search box to find a reference quickly.
