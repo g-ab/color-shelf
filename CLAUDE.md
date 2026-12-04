@@ -42,7 +42,7 @@ Header row, in any column order: `id, series, name, hex, order, pos, updated`. T
 - No redraw while someone is typing a number or the edit dialog is open.
 - **Search** ignores case, spaces, dashes, accents and leading zeros (`sc 46` finds `SC046`).
 - **Clearing one color:** the red ✕ badge on the card's top-left, with Undo for 5 s. **Clear order** asks for confirmation.
-- **Font:** San Francisco via the system font stack; no web fonts (the app is used on iPhones).
+- **Font:** Inter, self-hosted in `fonts/` (latin + latin-ext subsets, variable weight, from `@fontsource-variable/inter`; licence in `fonts/OFL.txt`). Keep it local rather than Google Fonts: no extra server on the first load. The latin file is preloaded; latin-ext only downloads when a name needs those characters.
 - Everything from the Sheet goes into the page escaped or as `textContent`.
 
 ## Testing changes

@@ -4,15 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Color Shelf</title>
+<link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preconnect" href="https://script.google.com">
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <style>
+/* Inter (SIL Open Font License, see fonts/OFL.txt), served from this repo */
+@font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/inter-latin.woff2) format('woff2');unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/inter-latin-ext.woff2) format('woff2');unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
 /* VOICE: practical, quick, a tool used standing at a shelf with one thumb.
    IDEA: a paint shelf — each color is a bottle label with its swatch and series number.
    PICTURE: the list of bottle cards itself, swatch-first, with big count steppers.
-   COLOUR and TYPE: white/charcoal ground, the paints themselves carry colour; ink-blue accent. San Francisco (iPhone system font), tabular numbers.
+   COLOUR and TYPE: white/charcoal ground, the paints themselves carry colour; ink-blue accent. Inter (self-hosted, OFL), tabular numbers.
    LAYOUT: one column, sticky tab bar (Count / Order), cards full width, order list with Copy. */
-:root{--sf:-apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',system-ui,sans-serif;--sfd:-apple-system,BlinkMacSystemFont,'SF Pro Display','Helvetica Neue',system-ui,sans-serif;--ok:light-dark(#1a7f43,#5fd08e);--amber:light-dark(#a14a07,#f0a35c);color-scheme:light dark;--bg:light-dark(#f4f3ef,#121314);--card:light-dark(#ffffff,#1d1f21);--ink:light-dark(#16181b,#eceae4);--mute:light-dark(#6b6d70,#9a9c9f);--line:light-dark(#e2e0da,#2c2f32);--acc:light-dark(#1f4fd1,#7ea2ff);--accInk:light-dark(#ffffff,#0d1430);--warn:light-dark(#c2361b,#ff8a6e);--warnBg:light-dark(#fde9e3,#3a1c15)}
+:root{--sf:Inter,-apple-system,BlinkMacSystemFont,system-ui,sans-serif;--sfd:Inter,-apple-system,BlinkMacSystemFont,system-ui,sans-serif;--ok:light-dark(#1a7f43,#5fd08e);--amber:light-dark(#a14a07,#f0a35c);color-scheme:light dark;--bg:light-dark(#f4f3ef,#121314);--card:light-dark(#ffffff,#1d1f21);--ink:light-dark(#16181b,#eceae4);--mute:light-dark(#6b6d70,#9a9c9f);--line:light-dark(#e2e0da,#2c2f32);--acc:light-dark(#1f4fd1,#7ea2ff);--accInk:light-dark(#ffffff,#0d1430);--warn:light-dark(#c2361b,#ff8a6e);--warnBg:light-dark(#fde9e3,#3a1c15)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 var(--sf);-webkit-font-smoothing:antialiased;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
