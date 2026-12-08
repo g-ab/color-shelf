@@ -108,7 +108,8 @@ function doPost(e) {
     if (b.action === 'update') updateOne(b.id, b.fields || {});
     else if (b.action === 'add') addOne(b.fields || {}, b.after);
     else if (b.action === 'move') placeAfter(b.id, b.after == null ? '' : b.after);
-    else if (b.action === 'delete') throw new Error('Deleting colors is turned off. Remove the row in the Google Sheet instead.');
+    else if (b.action === 'delete') deleteOne(b.id);
+    else if (b.action === 'restore') restoreOne(b.item || {}, b.after == null ? '' : b.after);
     else if (b.action === 'clearAll') clearAll();
     else throw new Error('Unknown action');
     const body = JSON.stringify({ ok: true, items: readAll() });
@@ -232,6 +233,29 @@ function refuseDuplicate(series, exceptId) {
   if (hit) throw new Error(hit.series + ' is already on the shelf');
 }
 
+
+/** Remove a color (the app asks for confirmation first and offers Undo). */
+function deleteOne(id) {
+  const sh = sheet(), c = cols(sh), row = findRow(sh, c, id);
+  if (row > 0) sh.deleteRow(row);
+}
+
+/** Undo of a removal: put the color back with the same id, name, swatch and quantity, in the same spot. */
+function restoreOne(item, after) {
+  const sh = sheet(), c = cols(sh);
+  const id = String(item.id || '').trim();
+  if (!id) throw new Error('Nothing to restore');
+  if (findRow(sh, c, id) > 0) return; // already back
+  const f = clean(item);
+  if (!f.series) throw new Error('Series number is required');
+  refuseDuplicate(f.series, null);
+  const row = new Array(sh.getLastColumn()).fill('');
+  row[c.id - 1] = id; row[c.series - 1] = f.series; row[c.name - 1] = f.name || '';
+  row[c.hex - 1] = f.hex || '#9a9a9a'; row[c.order - 1] = f.order || 0; row[c.pos - 1] = 1e6;
+  row[c.updated - 1] = new Date();
+  sh.appendRow(row);
+  placeAfter(id, after);
+}
 
 function clearAll() {
   const sh = sheet(), c = cols(sh), n = sh.getLastRow() - 1;

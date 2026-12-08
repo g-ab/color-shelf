@@ -21,7 +21,9 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 var(--sf);-webkit-font-smoothing:antialiased;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
 .wrap{max-width:640px;margin:0 auto;padding:0 max(12px,env(safe-area-inset-left)) 40px}
-header{padding:18px 0 6px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+header{padding:18px 0 6px;display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.iconbtn{flex:none;width:44px;height:44px;margin-top:2px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center;cursor:pointer}
+.iconbtn:hover{border-color:var(--acc);color:var(--acc)}
 h1{font:700 34px/1.05 var(--sfd);letter-spacing:-.02em;margin:0}
 .sub{display:flex;align-items:center;gap:6px;min-height:22px;color:var(--mute);font-size:15px;font-weight:500;margin:4px 0 0}
 .sub.busy{color:var(--acc)}.sub.good{color:var(--ok)}.sub.warn{color:var(--amber)}
@@ -37,6 +39,7 @@ input,button{font:inherit;touch-action:manipulation;-webkit-tap-highlight-color:
 .btn{height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;cursor:pointer;white-space:nowrap}
 .btn.pri{background:var(--acc);color:var(--accInk);border-color:var(--acc)}
 .btn.danger{color:var(--warn)}
+.btn.dangerfill{background:var(--warn);border-color:var(--warn);color:#fff}
 button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .list{display:grid;gap:12px;padding-top:6px!important;margin:0;padding:0;list-style:none}
 .card{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:0 10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 10px 10px 0;position:relative}
@@ -72,9 +75,11 @@ label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
 label input{height:46px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;font-size:16px}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 label textarea{border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:10px 12px;font:inherit;font-size:16px;line-height:1.4;resize:vertical;min-height:110px}
-.fbrow{text-align:center;margin:18px 0 0}
-.linkbtn{border:0;background:none;color:var(--acc);font:inherit;font-size:15px;font-weight:500;padding:10px 12px;min-height:44px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
-label select{height:46px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;font:inherit;font-size:16px;width:100%}
+fieldset.pos{border:0;margin:0;padding:0;display:grid;gap:4px;min-width:0}
+fieldset.pos legend{padding:0;margin-bottom:4px;font-size:14px;color:var(--mute)}
+.posrow{display:grid;grid-template-columns:minmax(0,7.5em) minmax(0,1fr);gap:8px}
+.poshint{margin:2px 0 0;font-size:14px;color:var(--mute);min-height:1.4em}
+.posrow select,select{height:46px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;font:inherit;font-size:16px;width:100%}
 .ferr{margin:-4px 0 0;color:var(--warn);font-size:14px;font-weight:500}
 .card.flash{animation:flash 1.6s ease-out}@keyframes flash{0%,30%{box-shadow:0 0 0 3px var(--acc)}}
 input[type=color]{padding:4px;height:46px;cursor:pointer}
@@ -113,6 +118,7 @@ input[type=color]{padding:4px;height:46px;cursor:pointer}
 <div class="wrap">
   <header>
     <div><h1>Color shelf</h1><p class="sub" id="sub" role="status" aria-live="polite"></p></div>
+    <button type="button" class="iconbtn" id="fbOpen" aria-label="Ask for an improvement" title="Ask for an improvement"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12z"/><path d="M8.5 11h7M8.5 14h4.5"/></svg></button>
   </header>
   <div class="tabs" role="tablist">
     <button class="tab" role="tab" id="tCount" aria-selected="true">Shelf</button>
@@ -130,8 +136,7 @@ input[type=color]{padding:4px;height:46px;cursor:pointer}
       <div class="slowp" id="slow" hidden><b>Still connecting…</b><p>The Sheet is taking longer than usual. Check your signal, or try again.</p><button type="button" class="btn pri" id="retry">Try again</button></div>
     </div>
     <button class="addrow" id="add">+ Add color</button>
-    <p class="fbrow"><button type="button" class="linkbtn" id="fbOpen">Suggest an improvement</button></p>
-    <p class="note">Use + and − to set how many bottles to order. Tap a color's number or name to change its name or swatch, or move it on the shelf.</p>
+    <p class="note">Use + and − to set how many bottles to order. Tap a color's number or name to change its name or swatch, move it on the shelf, or remove it.</p>
   </section>
 
   <section id="vOrder" hidden>
@@ -153,9 +158,13 @@ input[type=color]{padding:4px;height:46px;cursor:pointer}
       <label>Swatch<input id="fHex" type="color" value="#888888"></label>
     </div>
     <label>Color name<input id="fName" autocomplete="off" placeholder="e.g. Cobalt blue"></label>
-    <label>Place on shelf<select id="fAfter" aria-required="true"></select></label>
+    <fieldset class="pos"><legend>Where does it go on the shelf?</legend>
+      <div class="posrow"><select id="fRel" aria-label="After or before"><option value="after">After</option><option value="before">Before</option></select><select id="fRef" aria-label="Which color" aria-required="true"></select></div>
+      <p class="poshint" id="fHint" aria-live="polite"></p>
+    </fieldset>
     <p class="ferr" id="fErr" role="alert" hidden></p>
     <div class="row">
+      <button type="button" class="btn danger grow" id="fDel" hidden>Remove</button>
       <button type="button" class="btn" id="fCancel">Cancel</button>
       <button type="submit" class="btn pri">Save</button>
     </div>
@@ -164,12 +173,18 @@ input[type=color]{padding:4px;height:46px;cursor:pointer}
 
 <dialog id="fbdlg">
   <form class="dlg" id="fbform">
-    <h2>Suggest an improvement</h2>
-    <p class="meta" style="margin:-6px 0 0">Something missing, confusing or broken? Tell us. It goes straight to the team.</p>
-    <label>Your suggestion<textarea id="fbMsg" rows="5" maxlength="2000" required placeholder="e.g. It would help to see when an order was last sent"></textarea></label>
-    <label>Your name (optional)<input id="fbName" maxlength="60" autocomplete="name"></label>
+    <h2>Ask for an improvement</h2>
+    <label>What would make the app better?<textarea id="fbMsg" rows="6" maxlength="2000" required placeholder="Something missing, confusing or broken? Tell us here."></textarea></label>
     <p class="ferr" id="fbErr" role="alert" hidden></p>
     <div class="row"><button type="button" class="btn" id="fbCancel">Cancel</button><button type="submit" class="btn pri" id="fbSend">Send</button></div>
+  </form>
+</dialog>
+
+<dialog id="rdlg">
+  <form class="dlg" id="rform">
+    <h2 id="rTitle">Remove this color?</h2>
+    <p style="margin:0">It disappears from the shelf and from the order list. You can undo it for a few seconds afterwards.</p>
+    <div class="row"><button type="button" class="btn" id="rNo">Cancel</button><button type="submit" class="btn dangerfill">Remove</button></div>
   </form>
 </dialog>
 
@@ -342,21 +357,31 @@ function openEdit(id){
   $('dTitle').textContent=editing?'Edit color':'Add color';
   $('fSer').value=editing?editing.series:'';$('fName').value=editing?editing.name:'';
   $('fHex').value=hexOk(editing?editing.hex:'#888888');
-  // "Place on shelf": first, or after any other color, in shelf order
-  const list=sorted().filter(x=>!editing||x.id!==editing.id), sel=$('fAfter');
+  // "Position on shelf": right after / right before another color (required for a new color)
+  const list=sorted().filter(x=>!editing||x.id!==editing.id), sel=$('fRef');
   sel.textContent='';
   const opt=(v,t)=>{const o=document.createElement('option');o.value=v;o.textContent=t;sel.append(o);return o};
-  // a new color has no spot until someone chooses one (required)
-  if(!editing){const o=opt('__choose','Choose where it goes\u2026');o.disabled=true}
-  opt('','First on the shelf');
-  for(const x of list)opt(x.id,'After '+x.series+(x.name?' \u00b7 '+x.name:''));
-  if(editing){const all=sorted(),i=all.findIndex(x=>x.id===editing.id);prevAfter=i>0?all[i-1].id:''}
-  else prevAfter='__choose';
-  sel.value=prevAfter;
-  $('fErr').hidden=true;
+  if(!editing){const o=opt('__choose','Choose a color\u2026');o.disabled=true}
+  for(const x of list)opt(x.id,x.series+(x.name?' \u00b7 '+x.name:''));
+  if(editing){
+    const all=sorted(),i=all.findIndex(x=>x.id===editing.id);
+    prevAfter=i>0?all[i-1].id:'';
+    if(i>0){$('fRel').value='after';sel.value=all[i-1].id}
+    else if(all[1]){$('fRel').value='before';sel.value=all[1].id}
+  }else{prevAfter='__choose';$('fRel').value='after';sel.value='__choose'}
+  $('fDel').hidden=!editing;
+  $('fErr').hidden=true;posHint();
   $('dlg').showModal();$('fSer').focus();
 }
 let prevAfter='';
+// turn "Right after X" / "Right before X" into the id it should follow ('' = first); null = nothing chosen yet
+function chosenAfter(){
+  const ref=$('fRef').value,list=sorted().filter(x=>!editing||x.id!==editing.id);
+  if(!list.length)return '';
+  if(!ref||ref==='__choose')return null;
+  if($('fRel').value==='after')return ref;
+  const i=list.findIndex(x=>x.id===ref);return i>0?list[i-1].id:'';
+}
 // put a color right after another one (or first) and renumber the shelf order
 function placeLocal(id,after){
   const me=items.find(x=>x.id===id);if(!me)return;
@@ -367,6 +392,32 @@ function placeLocal(id,after){
 }
 function showNew(id){const el=document.querySelector(`.card[data-id="${CSS.escape(id)}"]`);if(el){el.scrollIntoView({block:'center',behavior:'smooth'});el.classList.add('flash')}}
 $('add').onclick=()=>openEdit(null);
+for(const id of ['fSer','fRel','fRef'])$(id).addEventListener(id==='fSer'?'input':'change',()=>{$('fErr').hidden=true;posHint()});
+// plain-words preview of the chosen spot: "It will sit between SC046 and SC051."
+function posHint(){
+  const after=chosenAfter(),list=sorted().filter(x=>!editing||x.id!==editing.id),h=$('fHint');
+  if(after===null){h.textContent='Pick the color it sits next to.';return}
+  if(!list.length){h.textContent='';return}
+  const i=after===''?-1:list.findIndex(x=>x.id===after),prev=list[i],next=list[i+1];
+  h.textContent=!prev?`It will go first, before ${next.series}.`:!next?`It will go last, after ${prev.series}.`:`It will sit between ${prev.series} and ${next.series}.`;
+}
+// ---- removing a color: confirm first, then Undo for 8 s ----
+$('fDel').onclick=()=>{if(!editing)return;$('rTitle').textContent=`Remove ${editing.series}${editing.name?' \u00b7 '+editing.name:''}?`;$('rdlg').showModal()};
+$('rNo').onclick=()=>$('rdlg').close();
+$('rform').addEventListener('submit',e=>{
+  e.preventDefault();$('rdlg').close();$('dlg').close();
+  const c=editing;if(!c)return;
+  const all=sorted(),i=all.findIndex(x=>x.id===c.id),after=i>0?all[i-1].id:'';
+  const keep={id:c.id,series:c.series,name:c.name,hex:c.hex,order:c.count||0};
+  {const p=pending.get(c.id);if(p){clearTimeout(p.timer);pending.delete(c.id)}}
+  items=items.filter(x=>x!==c);render();
+  send({action:'delete',id:c.id});
+  toast(`${c.series} removed`,'Undo',()=>{
+    items.push({id:keep.id,series:keep.series,name:keep.name,hex:keep.hex,count:keep.order,pos:0});
+    placeLocal(keep.id,after);render();showNew(keep.id);
+    send({action:'restore',item:keep,after});
+  },8000);
+});
 $('fCancel').onclick=()=>$('dlg').close();
 $('form').addEventListener('submit',async e=>{
   e.preventDefault();
@@ -374,8 +425,8 @@ $('form').addEventListener('submit',async e=>{
   if(!body.series)return;
   const dup=items.find(x=>x!==editing&&norm(x.series)===norm(body.series));
   if(dup){const er=$('fErr');er.textContent=`${dup.series} is already on the shelf.`;er.hidden=false;$('fSer').focus();return}
-  const after=$('fAfter').value;
-  if(after==='__choose'||after==null){const er=$('fErr');er.textContent='Choose where it goes on the shelf.';er.hidden=false;$('fAfter').focus();return}
+  const after=chosenAfter();
+  if(after===null){const er=$('fErr');er.textContent='Choose which color it goes next to.';er.hidden=false;$('fRef').focus();return}
   $('dlg').close();
   if(editing){
     Object.assign(editing,body);
@@ -395,7 +446,7 @@ $('fbOpen').onclick=()=>{$('fbErr').hidden=true;$('fbdlg').showModal();$('fbMsg'
 $('fbCancel').onclick=()=>$('fbdlg').close();
 $('fbform').addEventListener('submit',async e=>{
   e.preventDefault();
-  const message=$('fbMsg').value.trim(),name=$('fbName').value.trim();
+  const message=$('fbMsg').value.trim(),name='';
   if(!message)return;
   const btn=$('fbSend'),er=$('fbErr');btn.disabled=true;btn.textContent='Sending\u2026';er.hidden=true;
   try{
