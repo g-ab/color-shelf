@@ -31,7 +31,7 @@ Header row, in any column order: `id, series, name, hex, order, pos, updated`. T
 ## API (`Code.gs`)
 
 - `GET` → `{ok, items:[{id, series, name, hex, order, pos}]}`
-- `POST` body (sent as `text/plain` JSON, to avoid a CORS preflight): `{action:'update', id, fields}`, `{action:'add', fields}`, `{action:'delete', id}`, `{action:'clearAll'}`. Each returns the full list, or `{ok:false, error}`.
+- `POST` body (sent as `text/plain` JSON, to avoid a CORS preflight): `{action:'update', id, fields}`, `{action:'add', fields}`, `{action:'clearAll'}`. `delete` is refused on purpose (see below). Each returns the full list, or `{ok:false, error}`.
 - Writes run under `LockService`.
 - **Cache:** `CacheService` keeps the GET response for up to 120 s (`CACHE_KEY`, `CACHE_SECONDS`). Every write replaces it, and the simple trigger `onEdit` drops it when someone edits the Sheet by hand. Inserting or deleting whole rows by hand doesn't fire `onEdit`, so those can take up to 2 minutes to show.
 
@@ -43,6 +43,7 @@ Header row, in any column order: `id, series, name, hex, order, pos, updated`. T
 - **Writes:** quantity taps are debounced (600 ms) per color, then sent one at a time through a queue. With no signal they stay queued and retry every 8 s and on the browser's `online` event. Background refreshes every 15 s are skipped while anything is unsent.
 - No redraw while someone is typing a number or the edit dialog is open.
 - **Search** ignores case, spaces, dashes, accents and leading zeros (`sc 46` finds `SC046`).
+- **No deleting colors from the app.** The edit window has no Delete button, and the script refuses `action:'delete'`. A deleted color lost its place on the shelf and couldn't easily be put back (this happened on Dec 8; it was recovered from the Sheet's version history). Colors are removed only by deleting their row in the Google Sheet. Don't add deleting back without asking.
 - **Clearing one color:** the red ✕ badge on the card's top-left, with Undo for 5 s. **Clear order** asks for confirmation.
 - **Font:** Inter, self-hosted in `fonts/` (latin + latin-ext subsets, variable weight, from `@fontsource-variable/inter`; licence in `fonts/OFL.txt`). Keep it local rather than Google Fonts: no extra server on the first load. The latin file is preloaded; latin-ext only downloads when a name needs those characters.
 - Everything from the Sheet goes into the page escaped or as `textContent`.

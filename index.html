@@ -147,7 +147,6 @@ input[type=color]{padding:4px;height:46px;cursor:pointer}
     </div>
     <label>Color name<input id="fName" autocomplete="off" placeholder="e.g. Cobalt blue"></label>
     <div class="row">
-      <button type="button" class="btn danger grow" id="fDel" hidden>Delete</button>
       <button type="button" class="btn" id="fCancel">Cancel</button>
       <button type="submit" class="btn pri">Save</button>
     </div>
@@ -323,7 +322,7 @@ function openEdit(id){
   $('dTitle').textContent=editing?'Edit color':'Add color';
   $('fSer').value=editing?editing.series:'';$('fName').value=editing?editing.name:'';
   $('fHex').value=hexOk(editing?editing.hex:'#888888');
-  $('fDel').hidden=!editing;$('dlg').showModal();$('fSer').focus();
+  $('dlg').showModal();$('fSer').focus();
 }
 $('add').onclick=()=>openEdit(null);
 $('fCancel').onclick=()=>$('dlg').close();
@@ -337,7 +336,6 @@ $('form').addEventListener('submit',async e=>{
     items.push(n);render();send({action:'add',fields:body});
     toast('Color added')}
 });
-$('fDel').onclick=async()=>{if(!editing)return;const id=editing.id;items=items.filter(x=>x.id!==id);$('dlg').close();render();toast('Color deleted');send({action:'delete',id})};
 
 $('reset').onclick=()=>$('cdlg').showModal();
 $('cNo').onclick=()=>$('cdlg').close();

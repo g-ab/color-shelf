@@ -105,7 +105,7 @@ function doPost(e) {
     const b = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     if (b.action === 'update') updateOne(b.id, b.fields || {});
     else if (b.action === 'add') addOne(b.fields || {});
-    else if (b.action === 'delete') deleteOne(b.id);
+    else if (b.action === 'delete') throw new Error('Deleting colors is turned off. Remove the row in the Google Sheet instead.');
     else if (b.action === 'clearAll') clearAll();
     else throw new Error('Unknown action');
     const body = JSON.stringify({ ok: true, items: readAll() });
@@ -198,10 +198,6 @@ function addOne(fields) {
   sh.appendRow(row);
 }
 
-function deleteOne(id) {
-  const sh = sheet(), c = cols(sh), row = findRow(sh, c, id);
-  if (row > 0) sh.deleteRow(row);
-}
 
 function clearAll() {
   const sh = sheet(), c = cols(sh), n = sh.getLastRow() - 1;
