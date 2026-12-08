@@ -153,7 +153,7 @@ input[type=color]{padding:4px;height:46px;cursor:pointer}
       <label>Swatch<input id="fHex" type="color" value="#888888"></label>
     </div>
     <label>Color name<input id="fName" autocomplete="off" placeholder="e.g. Cobalt blue"></label>
-    <label>Place on shelf<select id="fAfter"></select></label>
+    <label>Place on shelf<select id="fAfter" aria-required="true"></select></label>
     <p class="ferr" id="fErr" role="alert" hidden></p>
     <div class="row">
       <button type="button" class="btn" id="fCancel">Cancel</button>
@@ -345,11 +345,13 @@ function openEdit(id){
   // "Place on shelf": first, or after any other color, in shelf order
   const list=sorted().filter(x=>!editing||x.id!==editing.id), sel=$('fAfter');
   sel.textContent='';
-  const opt=(v,t)=>{const o=document.createElement('option');o.value=v;o.textContent=t;sel.append(o)};
+  const opt=(v,t)=>{const o=document.createElement('option');o.value=v;o.textContent=t;sel.append(o);return o};
+  // a new color has no spot until someone chooses one (required)
+  if(!editing){const o=opt('__choose','Choose where it goes\u2026');o.disabled=true}
   opt('','First on the shelf');
   for(const x of list)opt(x.id,'After '+x.series+(x.name?' \u00b7 '+x.name:''));
   if(editing){const all=sorted(),i=all.findIndex(x=>x.id===editing.id);prevAfter=i>0?all[i-1].id:''}
-  else prevAfter=list.length?list[list.length-1].id:'';
+  else prevAfter='__choose';
   sel.value=prevAfter;
   $('fErr').hidden=true;
   $('dlg').showModal();$('fSer').focus();
@@ -373,6 +375,7 @@ $('form').addEventListener('submit',async e=>{
   const dup=items.find(x=>x!==editing&&norm(x.series)===norm(body.series));
   if(dup){const er=$('fErr');er.textContent=`${dup.series} is already on the shelf.`;er.hidden=false;$('fSer').focus();return}
   const after=$('fAfter').value;
+  if(after==='__choose'||after==null){const er=$('fErr');er.textContent='Choose where it goes on the shelf.';er.hidden=false;$('fAfter').focus();return}
   $('dlg').close();
   if(editing){
     Object.assign(editing,body);
