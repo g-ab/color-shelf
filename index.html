@@ -78,7 +78,7 @@ textarea{border-radius:12px;border:1px solid var(--line);background:var(--bg);co
 fieldset.pos{border:0;margin:0;padding:0;display:grid;gap:4px;min-width:0}
 fieldset.pos legend{padding:0;margin-bottom:4px;font-size:14px;color:var(--mute)}
 .posrow{display:grid;grid-template-columns:minmax(0,7.5em) minmax(0,1fr);gap:8px}
-.poshint{margin:2px 0 0;font-size:14px;color:var(--mute);min-height:1.4em}
+.poshint{margin:2px 0 0;font-size:14px;color:var(--mute)}
 .posrow select,select{height:46px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;font:inherit;font-size:16px;width:100%}
 .ferr{margin:-4px 0 0;color:var(--warn);font-size:14px;font-weight:500}
 .card.flash{animation:flash 1.6s ease-out}@keyframes flash{0%,30%{box-shadow:0 0 0 3px var(--acc)}}
@@ -397,7 +397,8 @@ for(const id of ['fSer','fRel','fRef'])$(id).addEventListener(id==='fSer'?'input
 // plain-words preview of the chosen spot: "It will sit between SC046 and SC051."
 function posHint(){
   const after=chosenAfter(),list=sorted().filter(x=>!editing||x.id!==editing.id),h=$('fHint');
-  if(after===null){h.textContent='Pick the color it sits next to.';return}
+  if(after===null){h.textContent='';h.hidden=true;return}
+  h.hidden=false;
   if(!list.length){h.textContent='';return}
   const i=after===''?-1:list.findIndex(x=>x.id===after),prev=list[i],next=list[i+1];
   h.textContent=!prev?`It will go first, before ${next.series}.`:!next?`It will go last, after ${prev.series}.`:`It will sit between ${prev.series} and ${next.series}.`;
