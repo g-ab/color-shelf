@@ -210,6 +210,7 @@ const live=/^https:\/\/script\.google(usercontent)?\.com\//.test(API);
 let editing=null, filter='';
 let phase='loading';   // 'loading' → 'slow' (over 10 s) → 'ready'. Nothing can be changed until 'ready'.
 let offline=false, savedUntil=0, slowTimer=null, hiddenAt=0;
+let restoring=null; // {id, series} while an Undo of a removal waits for the Sheet
 const queue=[]; let running=false;
 const pending=new Map(); // id -> {timer, count}
 
@@ -281,6 +282,7 @@ function renderStatus(){
   else if(phase==='loading'){cls='busy';icon='spin';text='Loading'}
   else if(phase==='slow'){cls='warn';icon='warn';text='Still connecting\u2026'}
   else if(offline){cls='warn';icon='warn';text=n?`Offline \u00b7 ${n} change${n>1?'s':''} waiting`:'Offline'}
+  else if(restoring){cls='busy';icon='spin';text=`Restoring ${restoring.series}\u2026`}
   else if(n||running){cls='busy';icon='spin';text='Saving\u2026'}
   else if(Date.now()<savedUntil){cls='good';icon='check';text='Saved'}
   else{const all=items.length,o=items.filter(c=>need(c)>0).length;text=all?`${all} colors \u00b7 ${o} to order`:'No colors yet'}
@@ -304,9 +306,13 @@ async function run(){
       const r=await fetch(API,{method:'POST',body:JSON.stringify(b)});
       const j=await r.json();
       queue.shift();offline=false;
-      if(!j.ok){serverError(j.error);continue}
+      if(!j.ok){if(b.action==='restore')restoring=null;serverError(j.error);continue}
       $('banner').hidden=true;
-      if(!queue.length&&!pending.size){savedUntil=Date.now()+2000;setTimeout(renderStatus,2100);apply(j.items)}
+      if(!queue.length&&!pending.size){
+        savedUntil=Date.now()+2000;setTimeout(renderStatus,2100);
+        const back=restoring;restoring=null;apply(j.items);
+        if(back&&items.some(x=>x.id===back.id)){render();showNew(back.id)}
+      }
     }catch(e){offline=true;running=false;redraw();setTimeout(run,8000);return} // no signal: keep the change and retry
   }
   running=false;renderStatus();
@@ -415,8 +421,8 @@ $('rform').addEventListener('submit',e=>{
   items=items.filter(x=>x!==c);render();
   send({action:'delete',id:c.id});
   toast(`${c.series} removed`,'Undo',()=>{
-    items.push({id:keep.id,series:keep.series,name:keep.name,hex:keep.hex,count:keep.order,pos:0});
-    placeLocal(keep.id,after);render();showNew(keep.id);
+    // don't put it back on screen yet: show "Restoring…" and let the Sheet's answer place it in its spot
+    restoring={id:keep.id,series:keep.series};
     send({action:'restore',item:keep,after});
   },8000);
 });
