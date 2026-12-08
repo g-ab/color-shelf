@@ -175,6 +175,7 @@ input[type=color]{padding:4px;height:46px;cursor:pointer}
   <form class="dlg" id="fbform">
     <h2>Ask for an improvement</h2>
     <textarea id="fbMsg" rows="6" maxlength="2000" required aria-label="Your suggestion" placeholder="Something missing, confusing or broken? Tell us here."></textarea>
+    <label>Your name<input id="fbName" maxlength="60" required autocomplete="name"></label>
     <p class="ferr" id="fbErr" role="alert" hidden></p>
     <div class="row"><button type="button" class="btn" id="fbCancel">Cancel</button><button type="submit" class="btn pri" id="fbSend">Send</button></div>
   </form>
@@ -442,17 +443,19 @@ $('form').addEventListener('submit',async e=>{
 });
 
 // ---- suggestions: stored in the Sheet's Feedback tab ----
-$('fbOpen').onclick=()=>{$('fbErr').hidden=true;$('fbdlg').showModal();$('fbMsg').focus()};
+$('fbOpen').onclick=()=>{$('fbErr').hidden=true;try{$('fbName').value=localStorage.getItem('colorShelfName')||''}catch(e){}$('fbdlg').showModal();$('fbMsg').focus()};
 $('fbCancel').onclick=()=>$('fbdlg').close();
 $('fbform').addEventListener('submit',async e=>{
   e.preventDefault();
-  const message=$('fbMsg').value.trim(),name='';
+  const message=$('fbMsg').value.trim(),name=$('fbName').value.trim();
   if(!message)return;
+  if(!name){$('fbErr').textContent='Please add your name so we know who sent it.';$('fbErr').hidden=false;$('fbName').focus();return}
   const btn=$('fbSend'),er=$('fbErr');btn.disabled=true;btn.textContent='Sending\u2026';er.hidden=true;
   try{
     if(!live)throw new Error('Not connected yet');
     const r=await fetch(API,{method:'POST',body:JSON.stringify({action:'feedback',message,name})});
     const j=await r.json();if(!j.ok)throw new Error(j.error);
+    try{localStorage.setItem('colorShelfName',name)}catch(e){} // remembered on this phone only, to save typing next time
     $('fbMsg').value='';$('fbdlg').close();toast('Thanks! Your suggestion was sent.');
   }catch(err){er.textContent='Couldn\u2019t send it. Check your signal and try again.';er.hidden=false}
   finally{btn.disabled=false;btn.textContent='Send'}

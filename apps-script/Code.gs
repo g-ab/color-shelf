@@ -267,6 +267,7 @@ function clearAll() {
 function addFeedback(message, name) {
   const msg = text(message, 2000);
   if (!msg) throw new Error('Please write a suggestion first');
+  if (!text(name, 60)) throw new Error('Please add your name');
   const ss = SpreadsheetApp.getActive();
   let sh = ss.getSheetByName(FEEDBACK_TAB);
   if (!sh) {
