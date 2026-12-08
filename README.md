@@ -5,7 +5,7 @@ A small phone app for checking the color bottle shelf and building the order lis
 ## How to use it
 
 1. On the **Shelf** tab, tap **+** / **−** on each color to set how many bottles to order. Use the search box to find a reference quickly.
-2. Tap a color's number or name to add its name and swatch.
+2. Tap a color's number or name to add its name and swatch, or to move it to another spot on the shelf. New colors: **+ Add color**, then choose where it goes under **Place on shelf**.
 3. Open the **Order list** tab and tap **Copy list**, then paste it into your message.
 4. After the order is sent, tap **Clear order** to start the next round.
 

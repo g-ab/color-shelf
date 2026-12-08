@@ -7,7 +7,7 @@ For whoever changes this app (people or AI assistants). Staff-facing docs are in
 - **App:** `index.html`, one self-contained page (HTML, CSS, JS; no build step, no dependencies), plus `fonts/`. Served by GitHub Pages.
 - **Publishing:** `.github/workflows/publish.yml` ("Publish app") publishes on every push to `main` (Settings → Pages → Source: **GitHub Actions**). It can also be run by hand from Actions → Publish app → Run workflow. The older "Deploy from a branch" publisher stopped picking up commits for a while, which is why this workflow exists. After a push, check that the run is green before telling anyone it's live.
 - Phones keep a copy of the page for a few minutes. To see a fresh copy, add `?v=<anything>` to the URL; a home-screen icon may need to be removed and added again.
-- **Data:** a private Google Sheet, tab **Colors**, one row per color.
+- **Data:** a private Google Sheet, tab **Colors**, one row per color. A **Feedback** tab (`date, name, suggestion, done`) collects suggestions sent from the app; the script creates it on the first one. The `done` column is for whoever reads them.
 - **Bridge:** `apps-script/Code.gs`, a Google Apps Script bound to that Sheet and deployed as a web app (*Execute as: Me*, *Who has access: Anyone*). The app calls its `/exec` URL, set in the `const API = '…'` line in `index.html`.
 - Nobody needs an account to use the app. Anyone with the link can change the order, so the link is shared with staff only.
 
@@ -31,7 +31,7 @@ Header row, in any column order: `id, series, name, hex, order, pos, updated`. T
 ## API (`Code.gs`)
 
 - `GET` → `{ok, items:[{id, series, name, hex, order, pos}]}`
-- `POST` body (sent as `text/plain` JSON, to avoid a CORS preflight): `{action:'update', id, fields}`, `{action:'add', fields}`, `{action:'clearAll'}`. `delete` is refused on purpose (see below). Each returns the full list, or `{ok:false, error}`.
+- `POST` body (sent as `text/plain` JSON, to avoid a CORS preflight): `{action:'update', id, fields}`, `{action:'add', fields, after}`, `{action:'move', id, after}`, `{action:'clearAll'}`, `{action:'feedback', message, name}` (appends to the Feedback tab, returns `{ok:true}` only). `after` is the id of the color it should follow, or `''` for first on the shelf; `add` without `after` appends at the end. Both renumber `pos` 1..n. A series that already exists (ignoring case, spaces and dashes) is refused on add and on rename. `delete` is refused on purpose (see below). Each returns the full list, or `{ok:false, error}`.
 - Writes run under `LockService`.
 - **Cache:** `CacheService` keeps the GET response for up to 120 s (`CACHE_KEY`, `CACHE_SECONDS`). Every write replaces it, and the simple trigger `onEdit` drops it when someone edits the Sheet by hand. Inserting or deleting whole rows by hand doesn't fire `onEdit`, so those can take up to 2 minutes to show.
 
@@ -43,6 +43,8 @@ Header row, in any column order: `id, series, name, hex, order, pos, updated`. T
 - **Writes:** quantity taps are debounced (600 ms) per color, then sent one at a time through a queue. With no signal they stay queued and retry every 8 s and on the browser's `online` event. Background refreshes every 15 s are skipped while anything is unsent.
 - No redraw while someone is typing a number or the edit dialog is open.
 - **Search** ignores case, spaces, dashes, accents and leading zeros (`sc 46` finds `SC046`).
+- **Adding and placing colors:** the color window has **Place on shelf** (First, or After any color). New colors default to the end; editing shows the current spot and can move it. Series numbers are stored in capitals without spaces (`sc 120` → `SC120`).
+- **Suggest an improvement:** a link under **+ Add color** opens a short form (suggestion, optional name). It's sent straight away, not through the write queue; with no signal it shows an error and keeps the text.
 - **No deleting colors from the app.** The edit window has no Delete button, and the script refuses `action:'delete'`. A deleted color lost its place on the shelf and couldn't easily be put back (this happened on Dec 8; it was recovered from the Sheet's version history). Colors are removed only by deleting their row in the Google Sheet. Don't add deleting back without asking.
 - **Clearing one color:** the red ✕ badge on the card's top-left, with Undo for 5 s. **Clear order** asks for confirmation.
 - **Font:** Inter, self-hosted in `fonts/` (latin + latin-ext subsets, variable weight, from `@fontsource-variable/inter`; licence in `fonts/OFL.txt`). Keep it local rather than Google Fonts: no extra server on the first load. The latin file is preloaded; latin-ext only downloads when a name needs those characters.

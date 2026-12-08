@@ -71,6 +71,12 @@ form.dlg h2{margin:0;font:700 24px var(--sfd);letter-spacing:-.01em}
 label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
 label input{height:46px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;font-size:16px}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+label textarea{border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:10px 12px;font:inherit;font-size:16px;line-height:1.4;resize:vertical;min-height:110px}
+.fbrow{text-align:center;margin:18px 0 0}
+.linkbtn{border:0;background:none;color:var(--acc);font:inherit;font-size:15px;font-weight:500;padding:10px 12px;min-height:44px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+label select{height:46px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;font:inherit;font-size:16px;width:100%}
+.ferr{margin:-4px 0 0;color:var(--warn);font-size:14px;font-weight:500}
+.card.flash{animation:flash 1.6s ease-out}@keyframes flash{0%,30%{box-shadow:0 0 0 3px var(--acc)}}
 input[type=color]{padding:4px;height:46px;cursor:pointer}
 .row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 .row .grow{margin-right:auto}
@@ -124,7 +130,8 @@ input[type=color]{padding:4px;height:46px;cursor:pointer}
       <div class="slowp" id="slow" hidden><b>Still connecting…</b><p>The Sheet is taking longer than usual. Check your signal, or try again.</p><button type="button" class="btn pri" id="retry">Try again</button></div>
     </div>
     <button class="addrow" id="add">+ Add color</button>
-    <p class="note">Use + and − to set how many bottles to order. Tap a color's number or name to add its name and swatch.</p>
+    <p class="fbrow"><button type="button" class="linkbtn" id="fbOpen">Suggest an improvement</button></p>
+    <p class="note">Use + and − to set how many bottles to order. Tap a color's number or name to change its name or swatch, or move it on the shelf.</p>
   </section>
 
   <section id="vOrder" hidden>
@@ -146,10 +153,23 @@ input[type=color]{padding:4px;height:46px;cursor:pointer}
       <label>Swatch<input id="fHex" type="color" value="#888888"></label>
     </div>
     <label>Color name<input id="fName" autocomplete="off" placeholder="e.g. Cobalt blue"></label>
+    <label>Place on shelf<select id="fAfter"></select></label>
+    <p class="ferr" id="fErr" role="alert" hidden></p>
     <div class="row">
       <button type="button" class="btn" id="fCancel">Cancel</button>
       <button type="submit" class="btn pri">Save</button>
     </div>
+  </form>
+</dialog>
+
+<dialog id="fbdlg">
+  <form class="dlg" id="fbform">
+    <h2>Suggest an improvement</h2>
+    <p class="meta" style="margin:-6px 0 0">Something missing, confusing or broken? Tell us. It goes straight to the team.</p>
+    <label>Your suggestion<textarea id="fbMsg" rows="5" maxlength="2000" required placeholder="e.g. It would help to see when an order was last sent"></textarea></label>
+    <label>Your name (optional)<input id="fbName" maxlength="60" autocomplete="name"></label>
+    <p class="ferr" id="fbErr" role="alert" hidden></p>
+    <div class="row"><button type="button" class="btn" id="fbCancel">Cancel</button><button type="submit" class="btn pri" id="fbSend">Send</button></div>
   </form>
 </dialog>
 
@@ -322,19 +342,66 @@ function openEdit(id){
   $('dTitle').textContent=editing?'Edit color':'Add color';
   $('fSer').value=editing?editing.series:'';$('fName').value=editing?editing.name:'';
   $('fHex').value=hexOk(editing?editing.hex:'#888888');
+  // "Place on shelf": first, or after any other color, in shelf order
+  const list=sorted().filter(x=>!editing||x.id!==editing.id), sel=$('fAfter');
+  sel.textContent='';
+  const opt=(v,t)=>{const o=document.createElement('option');o.value=v;o.textContent=t;sel.append(o)};
+  opt('','First on the shelf');
+  for(const x of list)opt(x.id,'After '+x.series+(x.name?' \u00b7 '+x.name:''));
+  if(editing){const all=sorted(),i=all.findIndex(x=>x.id===editing.id);prevAfter=i>0?all[i-1].id:''}
+  else prevAfter=list.length?list[list.length-1].id:'';
+  sel.value=prevAfter;
+  $('fErr').hidden=true;
   $('dlg').showModal();$('fSer').focus();
 }
+let prevAfter='';
+// put a color right after another one (or first) and renumber the shelf order
+function placeLocal(id,after){
+  const me=items.find(x=>x.id===id);if(!me)return;
+  const rest=sorted().filter(x=>x!==me);
+  let at=after===''?0:rest.findIndex(x=>x.id===after)+1;
+  if(after!==''&&at===0)at=rest.length;
+  rest.splice(at,0,me);rest.forEach((x,k)=>x.pos=k+1);
+}
+function showNew(id){const el=document.querySelector(`.card[data-id="${CSS.escape(id)}"]`);if(el){el.scrollIntoView({block:'center',behavior:'smooth'});el.classList.add('flash')}}
 $('add').onclick=()=>openEdit(null);
 $('fCancel').onclick=()=>$('dlg').close();
 $('form').addEventListener('submit',async e=>{
   e.preventDefault();
-  const body={series:$('fSer').value.trim(),name:$('fName').value.trim(),hex:hexOk($('fHex').value)};
+  const body={series:$('fSer').value.trim().toUpperCase().replace(/\s+/g,''),name:$('fName').value.trim(),hex:hexOk($('fHex').value)};
   if(!body.series)return;
+  const dup=items.find(x=>x!==editing&&norm(x.series)===norm(body.series));
+  if(dup){const er=$('fErr');er.textContent=`${dup.series} is already on the shelf.`;er.hidden=false;$('fSer').focus();return}
+  const after=$('fAfter').value;
   $('dlg').close();
-  if(editing){Object.assign(editing,body);render();send({action:'update',id:editing.id,fields:body})}
-  else{const n={...body,count:0,id:'new'+Date.now(),pos:Math.max(0,...items.map(i=>i.pos??0))+1};
-    items.push(n);render();send({action:'add',fields:body});
-    toast('Color added')}
+  if(editing){
+    Object.assign(editing,body);
+    const moved=after!==prevAfter;
+    if(moved)placeLocal(editing.id,after);
+    render();send({action:'update',id:editing.id,fields:body});
+    if(moved){send({action:'move',id:editing.id,after});showNew(editing.id)}
+  }else{
+    const n={...body,count:0,id:'new'+Date.now(),pos:0};
+    items.push(n);placeLocal(n.id,after);render();showNew(n.id);
+    send({action:'add',fields:body,after});
+    toast(`${body.series} added`)}
+});
+
+// ---- suggestions: stored in the Sheet's Feedback tab ----
+$('fbOpen').onclick=()=>{$('fbErr').hidden=true;$('fbdlg').showModal();$('fbMsg').focus()};
+$('fbCancel').onclick=()=>$('fbdlg').close();
+$('fbform').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const message=$('fbMsg').value.trim(),name=$('fbName').value.trim();
+  if(!message)return;
+  const btn=$('fbSend'),er=$('fbErr');btn.disabled=true;btn.textContent='Sending\u2026';er.hidden=true;
+  try{
+    if(!live)throw new Error('Not connected yet');
+    const r=await fetch(API,{method:'POST',body:JSON.stringify({action:'feedback',message,name})});
+    const j=await r.json();if(!j.ok)throw new Error(j.error);
+    $('fbMsg').value='';$('fbdlg').close();toast('Thanks! Your suggestion was sent.');
+  }catch(err){er.textContent='Couldn\u2019t send it. Check your signal and try again.';er.hidden=false}
+  finally{btn.disabled=false;btn.textContent='Send'}
 });
 
 $('reset').onclick=()=>$('cdlg').showModal();

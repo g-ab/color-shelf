@@ -13,6 +13,7 @@
 
 const TAB = 'Colors';
 const HEAD = ['id', 'series', 'name', 'hex', 'order', 'pos', 'updated'];
+const FEEDBACK_TAB = 'Feedback';
 const CACHE_KEY = 'items-v1';
 const CACHE_SECONDS = 120; // safety net: the copy also expires on its own after 2 minutes
 
@@ -103,8 +104,10 @@ function doPost(e) {
   try {
     lock.waitLock(15000);
     const b = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    if (b.action === 'feedback') { addFeedback(b.message, b.name); return json({ ok: true }); }
     if (b.action === 'update') updateOne(b.id, b.fields || {});
-    else if (b.action === 'add') addOne(b.fields || {});
+    else if (b.action === 'add') addOne(b.fields || {}, b.after);
+    else if (b.action === 'move') placeAfter(b.id, b.after == null ? '' : b.after);
     else if (b.action === 'delete') throw new Error('Deleting colors is turned off. Remove the row in the Google Sheet instead.');
     else if (b.action === 'clearAll') clearAll();
     else throw new Error('Unknown action');
@@ -158,7 +161,7 @@ function findRow(sh, c, id) {
 
 function clean(fields) {
   const out = {};
-  if ('series' in fields) out.series = text(fields.series, 40);
+  if ('series' in fields) out.series = text(String(fields.series == null ? '' : fields.series).toUpperCase().replace(/\s+/g, ''), 40);
   if ('name' in fields) out.name = text(fields.name, 80);
   if ('hex' in fields) out.hex = /^#[0-9a-fA-F]{6}$/.test(fields.hex) ? fields.hex : '#9a9a9a';
   if ('order' in fields) out.order = Math.min(9999, Math.max(0, Math.round(Number(fields.order) || 0)));
@@ -181,13 +184,15 @@ function updateOne(id, fields) {
   const sh = sheet(), c = cols(sh), row = findRow(sh, c, id);
   if (row < 0) throw new Error('Color not found');
   const f = clean(fields);
+  if ('series' in f) { if (!f.series) delete f.series; else refuseDuplicate(f.series, String(id)); }
   Object.keys(f).forEach(k => sh.getRange(row, c[k]).setValue(f[k]));
   sh.getRange(row, c.updated).setValue(new Date());
 }
 
-function addOne(fields) {
+function addOne(fields, after) {
   const sh = sheet(), c = cols(sh), f = clean(fields);
   if (!f.series) throw new Error('Series number is required');
+  refuseDuplicate(f.series, null);
   let id = idFor(f.series);
   if (findRow(sh, c, id) > 0) id = id + '-' + Utilities.getUuid().slice(0, 4);
   const maxPos = readAll().reduce((m, x) => Math.max(m, x.pos), 0);
@@ -196,6 +201,35 @@ function addOne(fields) {
   row[c.hex - 1] = f.hex || '#9a9a9a'; row[c.order - 1] = 0; row[c.pos - 1] = maxPos + 1;
   row[c.updated - 1] = new Date();
   sh.appendRow(row);
+  if (after != null) placeAfter(id, after); // no 'after' (older app): stays at the end
+}
+
+/** Move a color right after another one ('' = first on the shelf) and renumber pos 1..n. */
+function placeAfter(id, after) {
+  const sh = sheet(), c = cols(sh), n = sh.getLastRow() - 1;
+  if (n < 1) return;
+  const vals = sh.getRange(2, 1, n, sh.getLastColumn()).getValues();
+  const rows = vals.map((r, i) => ({ i, id: String(r[c.id - 1]), pos: Number(r[c.pos - 1]) || 0 }))
+    .filter(r => r.id.trim() !== '');
+  const me = rows.find(r => r.id === String(id));
+  if (!me) throw new Error('Color not found');
+  const others = rows.filter(r => r !== me).sort((a, b) => (a.pos - b.pos) || (a.i - b.i));
+  let at = 0;
+  if (after !== '') {
+    at = others.findIndex(r => r.id === String(after)) + 1;
+    if (at === 0) at = others.length; // the color it should follow is gone: put it last
+  }
+  others.splice(at, 0, me);
+  const col = vals.map(r => [r[c.pos - 1]]);
+  others.forEach((r, k) => { col[r.i] = [k + 1]; });
+  sh.getRange(2, c.pos, n, 1).setValues(col);
+}
+
+/** One row per reference: "sc 046", "SC-046" and "SC046" count as the same. */
+function refuseDuplicate(series, exceptId) {
+  const key = s => String(s).toLowerCase().replace(/[^a-z0-9]/g, '');
+  const hit = readAll().find(x => x.id !== exceptId && key(x.series) === key(series));
+  if (hit) throw new Error(hit.series + ' is already on the shelf');
 }
 
 
@@ -203,6 +237,21 @@ function clearAll() {
   const sh = sheet(), c = cols(sh), n = sh.getLastRow() - 1;
   if (n < 1) return;
   sh.getRange(2, c.order, n, 1).setValues(Array.from({ length: n }, () => [0]));
+}
+
+/** Suggestions from the app go to their own tab, created the first time. */
+function addFeedback(message, name) {
+  const msg = text(message, 2000);
+  if (!msg) throw new Error('Please write a suggestion first');
+  const ss = SpreadsheetApp.getActive();
+  let sh = ss.getSheetByName(FEEDBACK_TAB);
+  if (!sh) {
+    sh = ss.insertSheet(FEEDBACK_TAB, ss.getSheets().length);
+    sh.getRange(1, 1, 1, 4).setValues([['date', 'name', 'suggestion', 'done']]).setFontWeight('bold').setBackground('#f3f3f3');
+    sh.setFrozenRows(1);
+    sh.setColumnWidth(3, 480);
+  }
+  sh.appendRow([new Date(), text(name, 60), msg, '']);
 }
 
 function remember(body) {
