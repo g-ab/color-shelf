@@ -77,8 +77,10 @@ label input{height:46px;border-radius:12px;border:1px solid var(--line);backgrou
 textarea{border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:10px 12px;font:inherit;font-size:16px;line-height:1.4;resize:vertical;min-height:110px}
 fieldset.pos{border:0;margin:0;padding:0;display:grid;gap:4px;min-width:0}
 fieldset.pos legend{padding:0;margin-bottom:4px;font-size:14px;color:var(--mute)}
-.posrow{display:grid;grid-template-columns:minmax(0,7.5em) minmax(0,1fr);gap:8px}
-.posrow select,select{height:46px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;font:inherit;font-size:16px;width:100%}
+.locrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#fLevel,#fCell{-moz-appearance:textfield;appearance:textfield}
+#fLevel::-webkit-inner-spin-button,#fLevel::-webkit-outer-spin-button,#fCell::-webkit-inner-spin-button,#fCell::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+select{height:46px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;font:inherit;font-size:16px;width:100%}
 .ferr{margin:-4px 0 0;color:var(--warn);font-size:14px;font-weight:500}
 .card.flash{animation:flash 1.6s ease-out}@keyframes flash{0%,30%{box-shadow:0 0 0 3px var(--acc)}}
 input[type=color]{padding:4px;height:46px;cursor:pointer}
@@ -117,6 +119,20 @@ input[type=color]{padding:4px;height:46px;cursor:pointer}
 .menuitem{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 12px;border:0;border-radius:8px;background:none;color:var(--ink);font:inherit;font-size:16px;font-weight:500;text-align:left;cursor:pointer}
 .menuitem:hover,.menuitem:focus-visible{background:var(--bg)}
 .menuitem.danger{color:var(--warn)}
+.lvlh{list-style:none;position:sticky;top:66px;z-index:3;background:var(--bg);margin:6px -4px 0;padding:0 4px}
+.lvlh button{width:100%;display:flex;align-items:center;gap:8px;min-height:44px;padding:0;border:0;background:none;color:var(--ink);font:700 19px var(--sfd);letter-spacing:-.01em;cursor:pointer;text-align:left}
+.lvlh .cnt{font:500 14px var(--sf);color:var(--mute);margin-right:auto}
+.lvlh svg{transition:transform .2s;color:var(--mute)}
+.lvlh button[aria-expanded=false] svg{transform:rotate(-90deg)}
+.loc{display:inline-block;font:600 13px/1.5 var(--sf);font-variant-numeric:tabular-nums;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:0 6px;margin-right:6px;vertical-align:1px}
+.loc.none{color:var(--warn);border-color:var(--warn)}
+/* phones: add/edit and suggestion windows take the whole screen; Save stays reachable above the keyboard */
+@media(max-width:600px){
+  #dlg,#fbdlg{width:100vw;max-width:100vw;height:var(--vvh,100dvh);max-height:var(--vvh,100dvh);margin:0;inset:var(--vvt,0px) 0 auto 0;border-radius:0;overflow:auto;overscroll-behavior:contain}
+  #dlg form.dlg,#fbdlg form.dlg{display:flex;flex-direction:column;min-height:100%;padding:calc(16px + env(safe-area-inset-top)) 16px 0}
+  #dlg .row,#fbdlg .row{position:sticky;bottom:0;margin-top:auto;background:var(--card);padding:12px 0 calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+}
+@media(prefers-reduced-motion:reduce){.lvlh svg{transition:none}}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -142,7 +158,7 @@ input[type=color]{padding:4px;height:46px;cursor:pointer}
       <div class="slowp" id="slow" hidden><b>Still connecting…</b><p>The Sheet is taking longer than usual. Check your signal, or try again.</p><button type="button" class="btn pri" id="retry">Try again</button></div>
     </div>
     <button class="addrow" id="add">+ Add color</button>
-    <p class="note">Use + and − to set how many bottles to order. Tap a color's number or name to change its name or swatch, move it on the shelf, or remove it.</p>
+    <p class="note">Use + and − to set how many bottles to order. Tap a color's number or name to change its name, swatch or location, or to remove it.</p>
   </section>
 
   <section id="vOrder" hidden>
@@ -172,8 +188,12 @@ input[type=color]{padding:4px;height:46px;cursor:pointer}
       <label>Swatch<input id="fHex" type="color" value="#888888"></label>
     </div>
     <label>Color name<input id="fName" autocomplete="off" placeholder="e.g. Cobalt blue"></label>
-    <fieldset class="pos"><legend>Where does it go on the shelf?</legend>
-      <div class="posrow"><select id="fRel" aria-label="After or before"><option value="after">After</option><option value="before">Before</option></select><select id="fRef" aria-label="Which color" aria-required="true"></select></div>
+    <fieldset class="pos"><legend>Location</legend>
+      <div class="locrow">
+        <label>Level<input id="fLevel" type="number" inputmode="numeric" min="1" max="999" required></label>
+        <label>Row<select id="fRow" required><option value="" disabled>–</option><option value="A">A · back</option><option value="B">B · front</option></select></label>
+        <label>Cell<input id="fCell" type="number" inputmode="numeric" min="1" max="999" required></label>
+      </div>
     </fieldset>
     <p class="ferr" id="fErr" role="alert" hidden></p>
     <div class="row">
@@ -231,7 +251,12 @@ const need=c=>(typeof c.count==='number'&&c.count>0)?c.count:0;
 const norm=t=>String(t??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const noZ=t=>t.replace(/(^|[^0-9])0+(?=[0-9])/g,'$1');
 const bySer=(a,b)=>String(a.series).localeCompare(String(b.series),undefined,{numeric:true});
-const sorted=()=>[...items].sort((a,b)=>((a.pos??1e9)-(b.pos??1e9))||bySer(a,b));
+// shelf order: Level → Row (A back, then B front) → Cell; colors without a location come last
+const code=c=>c&&c.level&&c.row&&c.cell?`L${c.level}-${c.row}${c.cell}`:'';
+const located=c=>!!code(c);
+const sorted=()=>[...items].sort((a,b)=>(located(b)-located(a))||((a.level||0)-(b.level||0))||String(a.row||'').localeCompare(String(b.row||''))||((a.cell||0)-(b.cell||0))||((a.pos??1e9)-(b.pos??1e9))||bySer(a,b));
+let folded=new Set();try{folded=new Set(JSON.parse(localStorage.getItem('colorShelfFolded')||'[]'))}catch(e){}
+function saveFolded(){try{localStorage.setItem('colorShelfFolded',JSON.stringify([...folded]))}catch(e){}}
 const byNum=()=>[...items].sort(bySer);
 
 function toast(t,act,fn,ms){const e=$('toast');e.textContent=t;if(act){const b=document.createElement('button');b.type='button';b.textContent=act;b.onclick=()=>{fn();e.classList.remove('on')};e.append(b)}e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),ms||1800)}
@@ -239,21 +264,28 @@ function toast(t,act,fn,ms){const e=$('toast');e.textContent=t;if(act){const b=d
 function render(){
   const all=sorted();
   const f=norm(filter);
-  const shown=f?all.filter(c=>{const h=norm(c.series)+'|'+norm(c.name);return h.includes(f)||noZ(h).includes(noZ(f))}):all;
+  const shown=f?all.filter(c=>{const h=norm(c.series)+'|'+norm(c.name)+'|'+norm(code(c));return h.includes(f)||noZ(h).includes(noZ(f))}):all;
   renderStatus();
   if(phase!=='ready'){
     $('list').innerHTML=[120,90,140,100,130,80].map(w=>`<li class="ghost" aria-hidden="true"><i style="width:12px;align-self:stretch;border-radius:0"></i><span style="flex:1;display:grid;gap:8px"><i style="width:74px;height:16px"></i><i style="width:${w}px;height:12px;opacity:.6"></i></span><i style="width:132px;height:44px;border-radius:12px;opacity:.6"></i></li>`).join('');
     $('pill').hidden=true;return;
   }
   const waiting=unsentIds();
+  const groupOf=c=>located(c)?String(c.level):'none';
+  const counts={};for(const c of shown){const g=groupOf(c);counts[g]=(counts[g]||0)+1}
+  let lastGroup=null;
   $('list').innerHTML=shown.length?shown.map(c=>{
+    const g=groupOf(c);let head='';
+    if(g!==lastGroup){lastGroup=g;const open=f||!folded.has(g);
+      head=`<li class="lvlh"><button type="button" data-lv="${g}" aria-expanded="${open}">${g==='none'?'No location yet':'Level '+esc(g)}<span class="cnt">${counts[g]}</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></li>`}
+    if(!f&&folded.has(g))return head;
     const n=need(c);
-    return `<li class="card${n?' need':''}" data-id="${esc(c.id)}">
+    return head+`<li class="card${n?' need':''}" data-id="${esc(c.id)}">
       ${n?`<button type="button" class="clr" data-clear aria-label="Clear order for ${esc(c.series)}">✕</button>`:''}
       <div class="sw" style="background:${hexOk(c.hex)}"></div>
       <div class="who" data-edit>
         <div class="ser">${esc(c.series)}</div>
-        <div class="nm">${c.name?esc(c.name):'<span class="meta">Tap to add name</span>'}</div>
+        <div class="nm">${located(c)?`<span class="loc">${esc(code(c))}</span>`:'<span class="loc none">No location</span>'}${esc(c.name)}</div>
       </div>
       <div><div class="meta" style="text-align:center;margin-bottom:2px">Order${offline&&waiting.has(c.id)?'<span class="pend" title="Not sent yet"></span>':''}</div><div class="step">
         <button type="button" data-d="-1" aria-label="One less ${esc(c.series)}">−</button>
@@ -347,7 +379,7 @@ async function start(){
   else{phase='slow';render()} // no answer at all (e.g. no signal): offer Try again
 }
 function apply(list){
-  const next=(list||[]).map(x=>({id:String(x.id),series:String(x.series??''),name:String(x.name??''),hex:x.hex,pos:typeof x.pos==='number'?x.pos:null,count:typeof x.order==='number'?x.order:0}));
+  const next=(list||[]).map(x=>({id:String(x.id),series:String(x.series??''),name:String(x.name??''),hex:x.hex,pos:typeof x.pos==='number'?x.pos:null,count:typeof x.order==='number'?x.order:0,level:typeof x.level==='number'?x.level:null,row:x.row==='A'||x.row==='B'?x.row:'',cell:typeof x.cell==='number'?x.cell:null}));
   for(const n of next){if(pending.has(n.id)){const o=items.find(i=>i.id===n.id);if(o)n.count=o.count}}
   items=next;
   const a=document.activeElement;
@@ -357,6 +389,8 @@ function apply(list){
 }
 
 $('list').addEventListener('click',e=>{
+  const lv=e.target.closest('.lvlh button');
+  if(lv){if(filter)return;const g=lv.dataset.lv;folded.has(g)?folded.delete(g):folded.add(g);saveFolded();render();return}
   const li=e.target.closest('.card');if(!li)return;const id=li.dataset.id;
   const b=e.target.closest('button[data-d]');
   if(e.target.closest('[data-clear]')){const c=items.find(x=>x.id===id);const was=c.count;setCount(id,0);toast(`${c.series} cleared`,'Undo',()=>setCount(id,was),5000);return}
@@ -376,42 +410,20 @@ function openEdit(id){
   $('dTitle').textContent=editing?'Edit color':'Add color';
   $('fSer').value=editing?editing.series:'';$('fName').value=editing?editing.name:'';
   $('fHex').value=hexOk(editing?editing.hex:'#888888');
-  // "Position on shelf": right after / right before another color (required for a new color)
-  const list=sorted().filter(x=>!editing||x.id!==editing.id), sel=$('fRef');
-  sel.textContent='';
-  const opt=(v,t)=>{const o=document.createElement('option');o.value=v;o.textContent=t;sel.append(o);return o};
-  if(!editing){const o=opt('__choose','Choose a color\u2026');o.disabled=true}
-  for(const x of list)opt(x.id,x.series+(x.name?' \u00b7 '+x.name:''));
-  if(editing){
-    const all=sorted(),i=all.findIndex(x=>x.id===editing.id);
-    prevAfter=i>0?all[i-1].id:'';
-    if(i>0){$('fRel').value='after';sel.value=all[i-1].id}
-    else if(all[1]){$('fRel').value='before';sel.value=all[1].id}
-  }else{prevAfter='__choose';$('fRel').value='after';sel.value='__choose'}
+  // Location: level, row (A back / B front), cell; all three required
+  $('fLevel').value=editing&&editing.level?editing.level:'';
+  $('fRow').value=editing&&editing.row?editing.row:'';
+  $('fCell').value=editing&&editing.cell?editing.cell:'';
   $('fMore').hidden=!editing;closeMenu();
-  $('fErr').hidden=true;
+  $('fErr').hidden=true;$('fErr').textContent='';
   $('dlg').showModal();$('fSer').focus();
 }
-let prevAfter='';
-// turn "Right after X" / "Right before X" into the id it should follow ('' = first); null = nothing chosen yet
-function chosenAfter(){
-  const ref=$('fRef').value,list=sorted().filter(x=>!editing||x.id!==editing.id);
-  if(!list.length)return '';
-  if(!ref||ref==='__choose')return null;
-  if($('fRel').value==='after')return ref;
-  const i=list.findIndex(x=>x.id===ref);return i>0?list[i-1].id:'';
-}
-// put a color right after another one (or first) and renumber the shelf order
-function placeLocal(id,after){
-  const me=items.find(x=>x.id===id);if(!me)return;
-  const rest=sorted().filter(x=>x!==me);
-  let at=after===''?0:rest.findIndex(x=>x.id===after)+1;
-  if(after!==''&&at===0)at=rest.length;
-  rest.splice(at,0,me);rest.forEach((x,k)=>x.pos=k+1);
-}
-function showNew(id){const el=document.querySelector(`.card[data-id="${CSS.escape(id)}"]`);if(el){el.scrollIntoView({block:'center',behavior:'smooth'});el.classList.add('flash')}}
+function showNew(id){const c=items.find(x=>x.id===id);if(c&&located(c)&&folded.delete(String(c.level))){saveFolded();render()}const el=document.querySelector(`.card[data-id="${CSS.escape(id)}"]`);if(el){el.scrollIntoView({block:'center',behavior:'smooth'});el.classList.add('flash')}}
 $('add').onclick=()=>openEdit(null);
-for(const id of ['fSer','fRel','fRef'])$(id).addEventListener(id==='fSer'?'input':'change',()=>{$('fErr').hidden=true});
+// phones: size the full-screen windows to the visible area, so the keyboard never covers Save
+function fitVV(){const v=window.visualViewport,r=document.documentElement.style;r.setProperty('--vvh',(v?v.height:innerHeight)+'px');r.setProperty('--vvt',(v?v.offsetTop:0)+'px')}
+fitVV();if(window.visualViewport){visualViewport.addEventListener('resize',fitVV);visualViewport.addEventListener('scroll',fitVV)}
+for(const id of ['fSer','fLevel','fRow','fCell'])$(id).addEventListener(id==='fRow'?'change':'input',()=>{$('fErr').hidden=true});
 // ---- removing a color: confirm first, then Undo for 8 s ----
 // "⋯" menu in the edit window's title row
 function closeMenu(){$('fMenu').hidden=true;$('fMoreBtn').setAttribute('aria-expanded','false')}
@@ -424,7 +436,7 @@ $('rform').addEventListener('submit',e=>{
   e.preventDefault();$('rdlg').close();$('dlg').close();
   const c=editing;if(!c)return;
   const all=sorted(),i=all.findIndex(x=>x.id===c.id),after=i>0?all[i-1].id:'';
-  const keep={id:c.id,series:c.series,name:c.name,hex:c.hex,order:c.count||0};
+  const keep={id:c.id,series:c.series,name:c.name,hex:c.hex,order:c.count||0,level:c.level,row:c.row,cell:c.cell};
   {const p=pending.get(c.id);if(p){clearTimeout(p.timer);pending.delete(c.id)}}
   items=items.filter(x=>x!==c);render();
   send({action:'delete',id:c.id});
@@ -441,19 +453,24 @@ $('form').addEventListener('submit',async e=>{
   if(!body.series)return;
   const dup=items.find(x=>x!==editing&&norm(x.series)===norm(body.series));
   if(dup){const er=$('fErr');er.textContent=`${dup.series} is already on the shelf.`;er.hidden=false;$('fSer').focus();return}
-  const after=chosenAfter();
-  if(after===null){const er=$('fErr');er.textContent='Choose which color it goes next to.';er.hidden=false;$('fRef').focus();return}
+  const err=(t,el)=>{const er=$('fErr');er.textContent=t;er.hidden=false;el.focus()};
+  const level=Math.round(+$('fLevel').value),row=$('fRow').value,cell=Math.round(+$('fCell').value);
+  if(!(level>=1))return err('Fill in the level.',$('fLevel'));
+  if(row!=='A'&&row!=='B')return err('Choose row A or B.',$('fRow'));
+  if(!(cell>=1))return err('Fill in the cell.',$('fCell'));
+  Object.assign(body,{level,row,cell});
+  const taken=items.find(x=>x!==editing&&x.level===level&&x.row===row&&x.cell===cell);
+  if(taken)return err(`${code(body)} is already taken by ${taken.series}.`,$('fCell'));
   $('dlg').close();
   if(editing){
+    const moved=code(editing)!==code(body);
     Object.assign(editing,body);
-    const moved=after!==prevAfter;
-    if(moved)placeLocal(editing.id,after);
     render();send({action:'update',id:editing.id,fields:body});
-    if(moved){send({action:'move',id:editing.id,after});showNew(editing.id)}
+    if(moved)showNew(editing.id);
   }else{
     const n={...body,count:0,id:'new'+Date.now(),pos:0};
-    items.push(n);placeLocal(n.id,after);render();showNew(n.id);
-    send({action:'add',fields:body,after});
+    items.push(n);render();showNew(n.id);
+    send({action:'add',fields:body});
     toast(`${body.series} added`)}
 });
 
