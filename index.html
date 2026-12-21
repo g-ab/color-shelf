@@ -214,11 +214,11 @@ input[type=color]{padding:4px;height:46px;cursor:pointer}
 
 <dialog id="fbdlg">
   <form class="dlg" id="fbform">
-    <h2>Ask for an improvement</h2>
+    <div class="dhead"><h2>Ask for an improvement</h2><button type="button" class="iconbtn sm" id="fbCancel" aria-label="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <textarea id="fbMsg" rows="6" maxlength="2000" required aria-label="Your suggestion" placeholder="Something missing, confusing or broken? Tell us here."></textarea>
     <label>Your name<input id="fbName" maxlength="60" required autocomplete="name"></label>
     <p class="ferr" id="fbErr" role="alert" hidden></p>
-    <div class="row"><button type="button" class="btn" id="fbCancel">Cancel</button><button type="submit" class="btn pri" id="fbSend">Send</button></div>
+    <div class="row"><button type="submit" class="btn pri" id="fbSend">Send</button></div>
   </form>
 </dialog>
 
