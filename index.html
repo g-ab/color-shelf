@@ -38,6 +38,7 @@ input,button{font:inherit;touch-action:manipulation;-webkit-tap-highlight-color:
 .search{flex:1;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px;font-size:16px}
 .btn{height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;cursor:pointer;white-space:nowrap}
 .btn.pri{background:var(--acc);color:var(--accInk);border-color:var(--acc)}
+.btn:disabled{opacity:.4;cursor:default}
 .btn.danger{color:var(--warn)}
 .btn.dangerfill{background:var(--warn);border-color:var(--warn);color:#fff}
 button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
@@ -502,14 +503,17 @@ $('form').addEventListener('submit',async e=>{
 });
 
 // ---- suggestions: stored in the Sheet's Feedback tab ----
-$('fbOpen').onclick=()=>{$('fbErr').hidden=true;try{$('fbName').value=localStorage.getItem('colorShelfName')||''}catch(e){}openDlg($('fbdlg'));$('fbMsg').focus()};
+// Send stays greyed out until both the suggestion and the name are filled in
+let fbSending=false;
+const fbReady=()=>{$('fbSend').disabled=fbSending||!$('fbMsg').value.trim()||!$('fbName').value.trim()};
+$('fbMsg').addEventListener('input',fbReady);$('fbName').addEventListener('input',fbReady);
+$('fbOpen').onclick=()=>{$('fbErr').hidden=true;try{$('fbName').value=localStorage.getItem('colorShelfName')||''}catch(e){}fbReady();openDlg($('fbdlg'));$('fbMsg').focus()};
 $('fbCancel').onclick=()=>$('fbdlg').close();
 $('fbform').addEventListener('submit',async e=>{
   e.preventDefault();
   const message=$('fbMsg').value.trim(),name=$('fbName').value.trim();
-  if(!message)return;
-  if(!name){$('fbErr').textContent='Please add your name so we know who sent it.';$('fbErr').hidden=false;$('fbName').focus();return}
-  const btn=$('fbSend'),er=$('fbErr');btn.disabled=true;btn.textContent='Sending\u2026';er.hidden=true;
+  if(!message||!name||fbSending)return;
+  const btn=$('fbSend'),er=$('fbErr');fbSending=true;btn.disabled=true;btn.textContent='Sending\u2026';er.hidden=true;
   try{
     if(!live)throw new Error('Not connected yet');
     const r=await fetch(API,{method:'POST',body:JSON.stringify({action:'feedback',message,name})});
@@ -517,7 +521,7 @@ $('fbform').addEventListener('submit',async e=>{
     try{localStorage.setItem('colorShelfName',name)}catch(e){} // remembered on this phone only, to save typing next time
     $('fbMsg').value='';$('fbdlg').close();toast('Thanks! Your suggestion was sent.');
   }catch(err){er.textContent='Couldn\u2019t send it. Check your signal and try again.';er.hidden=false}
-  finally{btn.disabled=false;btn.textContent='Send'}
+  finally{fbSending=false;btn.textContent='Send';fbReady()}
 });
 
 $('reset').onclick=()=>openDlg($('cdlg'));
