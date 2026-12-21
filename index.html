@@ -41,7 +41,7 @@ input,button{font:inherit;touch-action:manipulation;-webkit-tap-highlight-color:
 .btn.danger{color:var(--warn)}
 .btn.dangerfill{background:var(--warn);border-color:var(--warn);color:#fff}
 button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.list{display:grid;gap:12px;padding-top:6px!important;margin:0;padding:0;list-style:none}
+.list{display:grid;gap:7px;padding-top:6px!important;margin:0;padding:0;list-style:none}
 .card{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:0 10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 10px 10px 0;position:relative}
 .sw{align-self:stretch;margin:-10px 0;border-radius:13px 0 0 13px;border-right:1px solid var(--line)}
 .who{cursor:pointer}
@@ -69,6 +69,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 .banner{background:var(--warnBg);color:var(--warn);border-radius:12px;padding:10px 14px;font-size:14px;margin:6px 0}
 dialog{border:0;border-radius:18px;padding:0;width:min(440px,calc(100vw - 24px));background:var(--card);color:var(--ink)}
 dialog::backdrop{background:rgb(0 0 0/.45)}
+/* while a window is open the page behind can't scroll (iOS ignores overflow:hidden alone, so the body is pinned) */
+html{background:var(--bg)}
+body.noscroll{position:fixed;left:0;right:0;overflow:hidden}
 form.dlg{padding:20px;display:grid;gap:12px}
 form.dlg h2{margin:0;font:700 24px var(--sfd);letter-spacing:-.01em}
 label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
@@ -92,7 +95,7 @@ input[type=color]{padding:4px;height:46px;cursor:pointer}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 @media(max-width:380px){.step button{width:40px}.step input{width:44px}.ser{font-size:18px}h1{font-size:30px}}
 .serrow{display:flex;align-items:center;gap:6px}
-.clr{position:absolute;top:-10px;left:-10px;z-index:1;width:26px;height:26px;padding:0;border-radius:50%;border:2px solid var(--bg);background:var(--warn);color:#fff;font-size:13px;font-weight:700;line-height:1;display:grid;place-items:center;cursor:pointer;box-shadow:0 1px 3px rgb(0 0 0/.25)}
+.clr{position:absolute;top:-7px;left:-7px;z-index:1;width:26px;height:26px;padding:0;border-radius:50%;border:2px solid var(--bg);background:var(--warn);color:#fff;font-size:13px;font-weight:700;line-height:1;display:grid;place-items:center;cursor:pointer;box-shadow:0 1px 3px rgb(0 0 0/.25)}
 .clr::after{content:'';position:absolute;inset:-8px;border-radius:50%}
 .toast button{margin-left:12px;border:0;background:none;color:var(--acc);font-weight:700;font-size:14px;padding:6px 4px;cursor:pointer}
 .toast.on{pointer-events:auto}
@@ -121,7 +124,7 @@ input[type=color]{padding:4px;height:46px;cursor:pointer}
 .menuitem.danger{color:var(--warn)}
 .lvlh{list-style:none;position:sticky;top:66px;z-index:3;background:var(--bg);margin:6px -4px 0;padding:0 4px}
 .lvlh button{width:100%;display:flex;align-items:center;gap:8px;min-height:44px;padding:0;border:0;background:none;color:var(--ink);font:700 19px var(--sfd);letter-spacing:-.01em;cursor:pointer;text-align:left}
-.lvlh .cnt{font:500 14px var(--sf);color:var(--mute);margin-right:auto}
+.lvlh svg{margin-left:auto}
 .lvlh svg{transition:transform .2s;color:var(--mute)}
 .lvlh button[aria-expanded=false] svg{transform:rotate(-90deg)}
 .loc{display:inline-block;font:600 13px/1.5 var(--sf);font-variant-numeric:tabular-nums;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:0 6px;margin-right:6px;vertical-align:1px}
@@ -129,6 +132,9 @@ input[type=color]{padding:4px;height:46px;cursor:pointer}
 /* phones: add/edit and suggestion windows take the whole screen; Save stays reachable above the keyboard */
 @media(max-width:600px){
   #dlg,#fbdlg{width:100vw;max-width:100vw;height:var(--vvh,100dvh);max-height:var(--vvh,100dvh);margin:0;inset:var(--vvt,0px) 0 auto 0;border-radius:0;overflow:auto;overscroll-behavior:contain}
+  #dlg::backdrop,#fbdlg::backdrop{background:light-dark(#ffffff,#1d1f21)}
+  :root[data-theme=light] #dlg::backdrop,:root[data-theme=light] #fbdlg::backdrop{background:#ffffff}
+  :root[data-theme=dark] #dlg::backdrop,:root[data-theme=dark] #fbdlg::backdrop{background:#1d1f21}
   #dlg form.dlg,#fbdlg form.dlg{display:flex;flex-direction:column;min-height:100%;padding:calc(16px + env(safe-area-inset-top)) 16px 0}
   #dlg .row,#fbdlg .row{position:sticky;bottom:0;margin-top:auto;background:var(--card);padding:12px 0 calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
 }
@@ -272,12 +278,11 @@ function render(){
   }
   const waiting=unsentIds();
   const groupOf=c=>located(c)?String(c.level):'none';
-  const counts={};for(const c of shown){const g=groupOf(c);counts[g]=(counts[g]||0)+1}
   let lastGroup=null;
   $('list').innerHTML=shown.length?shown.map(c=>{
     const g=groupOf(c);let head='';
     if(g!==lastGroup){lastGroup=g;const open=f||!folded.has(g);
-      head=`<li class="lvlh"><button type="button" data-lv="${g}" aria-expanded="${open}">${g==='none'?'No location yet':'Level '+esc(g)}<span class="cnt">${counts[g]}</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></li>`}
+      head=`<li class="lvlh"><button type="button" data-lv="${g}" aria-expanded="${open}">${g==='none'?'No location yet':'Level '+esc(g)}<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></li>`}
     if(!f&&folded.has(g))return head;
     const n=need(c);
     return head+`<li class="card${n?' need':''}" data-id="${esc(c.id)}">
@@ -416,9 +421,19 @@ function openEdit(id){
   $('fCell').value=editing&&editing.cell?editing.cell:'';
   $('fMore').hidden=!editing;closeMenu();
   $('fErr').hidden=true;$('fErr').textContent='';
-  $('dlg').showModal();$('fSer').focus();
+  openDlg($('dlg'));$('fSer').focus();
 }
 function showNew(id){const c=items.find(x=>x.id===id);if(c&&located(c)&&folded.delete(String(c.level))){saveFolded();render()}const el=document.querySelector(`.card[data-id="${CSS.escape(id)}"]`);if(el){el.scrollIntoView({block:'center',behavior:'smooth'});el.classList.add('flash')}}
+// ---- windows: keep the page behind still while one is open ----
+let pinnedY=0;
+function openDlg(d){
+  if(!document.body.classList.contains('noscroll')){pinnedY=scrollY;document.body.style.top=-pinnedY+'px';document.body.classList.add('noscroll')}
+  d.showModal();
+}
+for(const d of document.querySelectorAll('dialog'))d.addEventListener('close',()=>{
+  if(document.querySelector('dialog[open]'))return; // another window is still open (e.g. confirm over edit)
+  document.body.classList.remove('noscroll');document.body.style.top='';scrollTo(0,pinnedY);
+});
 $('add').onclick=()=>openEdit(null);
 // phones: size the full-screen windows to the visible area, so the keyboard never covers Save
 function fitVV(){const v=window.visualViewport,r=document.documentElement.style;r.setProperty('--vvh',(v?v.height:innerHeight)+'px');r.setProperty('--vvt',(v?v.offsetTop:0)+'px')}
@@ -430,7 +445,7 @@ function closeMenu(){$('fMenu').hidden=true;$('fMoreBtn').setAttribute('aria-exp
 $('fMoreBtn').onclick=e=>{e.stopPropagation();const open=$('fMenu').hidden;$('fMenu').hidden=!open;$('fMoreBtn').setAttribute('aria-expanded',String(open));if(open)$('fDel').focus()};
 $('dlg').addEventListener('click',e=>{if(!e.target.closest('.more'))closeMenu()});
 $('fMenu').addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeMenu();$('fMoreBtn').focus()}});
-$('fDel').onclick=()=>{closeMenu();if(!editing)return;$('rTitle').textContent=`Remove ${editing.series}${editing.name?' \u00b7 '+editing.name:''}?`;$('rdlg').showModal()};
+$('fDel').onclick=()=>{closeMenu();if(!editing)return;$('rTitle').textContent=`Remove ${editing.series}${editing.name?' \u00b7 '+editing.name:''}?`;openDlg($('rdlg'))};
 $('rNo').onclick=()=>$('rdlg').close();
 $('rform').addEventListener('submit',e=>{
   e.preventDefault();$('rdlg').close();$('dlg').close();
@@ -475,7 +490,7 @@ $('form').addEventListener('submit',async e=>{
 });
 
 // ---- suggestions: stored in the Sheet's Feedback tab ----
-$('fbOpen').onclick=()=>{$('fbErr').hidden=true;try{$('fbName').value=localStorage.getItem('colorShelfName')||''}catch(e){}$('fbdlg').showModal();$('fbMsg').focus()};
+$('fbOpen').onclick=()=>{$('fbErr').hidden=true;try{$('fbName').value=localStorage.getItem('colorShelfName')||''}catch(e){}openDlg($('fbdlg'));$('fbMsg').focus()};
 $('fbCancel').onclick=()=>$('fbdlg').close();
 $('fbform').addEventListener('submit',async e=>{
   e.preventDefault();
@@ -493,7 +508,7 @@ $('fbform').addEventListener('submit',async e=>{
   finally{btn.disabled=false;btn.textContent='Send'}
 });
 
-$('reset').onclick=()=>$('cdlg').showModal();
+$('reset').onclick=()=>openDlg($('cdlg'));
 $('cNo').onclick=()=>$('cdlg').close();
 $('cform').addEventListener('submit',async e=>{
   e.preventDefault();$('cdlg').close();
