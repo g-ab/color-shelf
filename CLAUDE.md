@@ -25,6 +25,7 @@ Header row, in any column order: `id, series, name, hex, order, pos, updated`, p
 - `id`: stable key, the series in lowercase without spaces (`sc046`). Rows with an empty `id` are ignored.
 - `series`: shown as is (`SC046`). `name`: optional. `hex`: `#rrggbb`. `order`: integer ≥ 0.
 - **Location:** `level` (whole number ≥ 1), `row` (`A` = back, `B` = front), `cell` (whole number ≥ 1), shown as a code like **L1-A6**. One color per cell: the script refuses a taken cell ("L1-A6 is already taken by SC034"). There is no fixed number of cells per row.
+- **Row order in the Sheet:** `sortColors()` keeps the Colors tab sorted by level → row → cell (then `pos`); it runs after add, restore, and location changes. New rows are appended at the bottom first, which is why the tab drifted out of order before Dec 21.
 - `pos`: fallback order only, for colors without a location. The Shelf tab sorts by level → row (A before B) → cell. (The Order list sorts by series number.)
 - `updated`: written by the script.
 - Text typed in the app is stored as plain text; a leading `= + - @` is escaped so it never becomes a formula.

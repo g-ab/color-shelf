@@ -147,6 +147,18 @@ function ensureLocCols(sh) {
   return cols(sh);
 }
 
+/** Keep the Colors tab in shelf order: level, then row (A before B), then cell; colors without a location go last.
+ *  Runs by itself after adding, restoring or moving a color. Run it by hand to tidy the tab at any time. */
+function sortColors() {
+  const sh = sheet(), c = cols(sh), n = sh.getLastRow() - 1;
+  if (n < 2 || !c.level || !c.row || !c.cell) return;
+  sh.getRange(2, 1, n, sh.getLastColumn()).sort([
+    { column: c.level, ascending: true }, { column: c.row, ascending: true },
+    { column: c.cell, ascending: true }, { column: c.pos, ascending: true }
+  ]);
+  onEdit(); // drop the app's short-lived copy
+}
+
 function num(v) { return v === '' || v == null ? null : (Number(v) || null); }
 
 /** One color per cell: refuse a level/row/cell that another color already uses. */
@@ -221,6 +233,7 @@ function updateOne(id, fields) {
   }
   Object.keys(f).forEach(k => sh.getRange(row, c[k]).setValue(f[k]));
   sh.getRange(row, c.updated).setValue(new Date());
+  if (LOC.some(k => k in f)) sortColors();
 }
 
 function addOne(fields, after) {
@@ -239,6 +252,7 @@ function addOne(fields, after) {
   LOC.forEach(k => { if (c[k] && k in f) row[c[k] - 1] = f[k]; });
   sh.appendRow(row);
   if (after != null) placeAfter(id, after); // no 'after' (older app): stays at the end
+  sortColors();
 }
 
 /** Move a color right after another one ('' = first on the shelf) and renumber pos 1..n. */
@@ -294,6 +308,7 @@ function restoreOne(item, after) {
   LOC.forEach(k => { if (c[k] && k in f) row[c[k] - 1] = f[k]; });
   sh.appendRow(row);
   placeAfter(id, after);
+  sortColors();
 }
 
 function clearAll() {
@@ -363,6 +378,7 @@ function addLocations() {
     out.level.push([l ? l[0] : '']); out.row.push([l ? l[1] : '']); out.cell.push([l ? l[2] : '']);
   });
   LOC.forEach(k => sh.getRange(2, c[k], n, 1).setValues(out[k]));
+  sortColors();
   onEdit(); // drop the app's short-lived copy so it shows the locations straight away
   buildByLevelTab();
   Logger.log('Locations filled in. Colors not in the layout (fill them in the app): ' + (missing.join(', ') || 'none'));
