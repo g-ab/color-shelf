@@ -129,7 +129,6 @@ input[type=color]{padding:4px;height:46px;cursor:pointer}
 .lvlh{list-style:none;position:sticky;top:66px;z-index:3;background:var(--bg);margin:6px -4px 0;padding:0 4px}
 .lvlh button{width:100%;display:flex;align-items:center;gap:8px;min-height:44px;padding:0;border:0;background:none;color:var(--ink);font:700 19px var(--sfd);letter-spacing:-.01em;cursor:pointer;text-align:left}
 .lvlh svg{margin-left:auto}
-.lvlt{display:flex;align-items:center;min-height:44px;font:700 19px var(--sfd);letter-spacing:-.01em;color:var(--ink)}
 .lvlh svg{transition:transform .2s;color:var(--mute)}
 .lvlh button[aria-expanded=false] svg{transform:rotate(-90deg)}
 .loc{display:inline-block;font:600 13px/1.5 var(--sf);font-variant-numeric:tabular-nums;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:0 6px;margin-right:6px;vertical-align:1px}
@@ -278,10 +277,27 @@ const byNum=()=>[...items].sort(bySer);
 
 function toast(t,act,fn,ms){const e=$('toast');e.textContent=t;if(act){const b=document.createElement('button');b.type='button';b.textContent=act;b.onclick=()=>{fn();e.classList.remove('on')};e.append(b)}e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),ms||1800)}
 
+// how close a color is to the search (lower = closer): exact, then starts with, then anywhere
+function rank(c,f){
+  const qz=noZ(f),digits=/^[0-9]+$/.test(qz),s=norm(c.series),sz=noZ(s),sd=s.replace(/[^0-9]/g,'').replace(/^0+(?=[0-9])/,''),cd=norm(code(c)),nm=norm(c.name);
+  const words=String(c.name??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  if(s===f||cd===f)return 0;
+  if(f===qz&&(sz===qz||(digits&&sd===qz)))return 1; // sc46 or 46 → SC046 (not when zeros were typed on purpose)
+  if(s.startsWith(f)||cd.startsWith(f))return 2;
+  if(sz.startsWith(qz)||(digits&&sd.startsWith(qz)))return 3;
+  if(nm===f)return 4;
+  if(nm.startsWith(f)||words.some(w=>w.startsWith(f)))return 5;
+  if(s.includes(f)||sz.includes(qz))return 6;
+  if(nm.includes(f))return 7;
+  if(cd.includes(f))return 8;
+  return 9;
+}
 function render(){
   const all=sorted();
   const f=norm(filter);
-  const shown=f?all.filter(c=>{const h=norm(c.series)+'|'+norm(c.name)+'|'+norm(code(c));return h.includes(f)||noZ(h).includes(noZ(f))}):all;
+  let shown=f?all.filter(c=>{const h=norm(c.series)+'|'+norm(c.name)+'|'+norm(code(c));return h.includes(f)||noZ(h).includes(noZ(f))}):all;
+  if(f){const byLoc=/^l[0-9]/.test(f); // closest first; ties by series number, or shelf order when searching a location code
+    shown=shown.map(c=>[rank(c,f),c]).sort((a,b)=>a[0]-b[0]||(byLoc?0:bySer(a[1],b[1]))).map(x=>x[1]);}
   renderStatus();
   if(phase!=='ready'){
     $('list').innerHTML=[120,90,140,100,130,80].map(w=>`<li class="ghost" aria-hidden="true"><i style="width:12px;align-self:stretch;border-radius:0"></i><span style="flex:1;display:grid;gap:8px"><i style="width:74px;height:16px"></i><i style="width:${w}px;height:12px;opacity:.6"></i></span><i style="width:132px;height:44px;border-radius:12px;opacity:.6"></i></li>`).join('');
@@ -294,7 +310,7 @@ function render(){
     const g=groupOf(c);let head='';
     if(g!==lastGroup){lastGroup=g;const open=f||!folded.has(g);
       const title=g==='none'?'No location yet':'Level '+esc(g);
-      head=f?`<li class="lvlh"><div class="lvlt">${title}</div></li>`
+      head=f?'' // no level titles while searching: results are ranked, not grouped
         :`<li class="lvlh"><button type="button" data-lv="${g}" aria-expanded="${open}">${title}<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></li>`}
     if(!f&&folded.has(g))return head;
     const n=need(c);
